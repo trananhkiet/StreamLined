@@ -35,6 +35,7 @@ from tqdm.auto import tqdm
 
 @dataclass(frozen=True)
 class Config:
+    validation: bool = os.getenv("VALIDATION", "0") == "1"
     seed: int = int(os.getenv("SEED", "2021"))
     epochs: int = int(os.getenv("EPOCHS", "240"))
     # "skd": released repo teacher (71.59%, runs B..E3); "mdistiller": standard CRD teacher (72.34%, run E4).
@@ -146,7 +147,7 @@ CFG = Config()
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 WORK_DIR = Path("/kaggle/working/streamlined_kd") if Path("/kaggle/working").exists() else Path.cwd() / "kaggle_outputs"
 DATA_DIR = Path("/kaggle/working/data") if Path("/kaggle/working").exists() else Path.cwd() / "data"
-KAGGLE_CIFAR_DIR = Path("/kaggle/input/cifar100")
+KAGGLE_CIFAR_DIR = Path(os.getenv("CIFAR_DIR", "/kaggle/input/cifar100"))
 WORK_DIR.mkdir(parents=True, exist_ok=True)
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -414,6 +415,18 @@ class ViewTagged(torch.utils.data.Dataset):
         return image, target, self.view_id
 
 
+def split_ids(labels, per_class=50):
+    labels = np.asarray(labels)
+    rng = np.random.default_rng(42)
+    val = []
+    for label in np.unique(labels):
+        ids = np.flatnonzero(labels == label)
+        if not 0 < per_class < len(ids):
+            raise ValueError("Invalid holdout size")
+        val.extend(rng.permutation(ids)[:per_class].tolist())
+    return np.setdiff1d(np.arange(len(labels)), val).tolist(), sorted(val)
+
+
 def make_loaders() -> tuple[DataLoader, DataLoader]:
     prepare_cifar100()
     normalize = transforms.Normalize((0.5071, 0.4867, 0.4408), (0.2675, 0.2565, 0.2761))
@@ -435,16 +448,22 @@ def make_loaders() -> tuple[DataLoader, DataLoader]:
         strong_set = torchvision.datasets.CIFAR100(DATA_DIR, train=True, download=False, transform=strong)
         if CFG.sample_weight_mode in ("teacher_correct_view_shuffled", "view_fixed"):
             weak_set, strong_set = ViewTagged(weak_set, 0), ViewTagged(strong_set, 1)
-    test_set = torchvision.datasets.CIFAR100(DATA_DIR, train=False, download=False, transform=test_transform)
+    test_set = torchvision.datasets.CIFAR100(DATA_DIR, train=CFG.validation, download=False, transform=test_transform)
+    if CFG.validation:
+        train, val = split_ids(test_set.targets)
+        manifest = json.dumps(dict(seed=42, train=train, val=val), separators=(",", ":"))
+        (WORK_DIR / "split.json").write_text(manifest)
+        weak_set, strong_set = [torch.utils.data.Subset(ds, train) for ds in (weak_set, strong_set)]
+        test_set = torch.utils.data.Subset(test_set, val)
     generator = torch.Generator().manual_seed(CFG.seed)
     train_loader = DataLoader(
         ConcatDataset([weak_set, strong_set]), batch_size=CFG.batch_size, shuffle=True,
-        num_workers=CFG.num_workers, pin_memory=True, persistent_workers=CFG.num_workers > 0,
+        num_workers=CFG.num_workers, pin_memory=True, persistent_workers=CFG.num_workers > 0 and not CFG.validation,
         worker_init_fn=seed_worker, generator=generator,
     )
     test_loader = DataLoader(
         test_set, batch_size=CFG.batch_size, shuffle=False, num_workers=CFG.num_workers,
-        pin_memory=True, persistent_workers=CFG.num_workers > 0, worker_init_fn=seed_worker,
+        pin_memory=True, persistent_workers=CFG.num_workers > 0 and not CFG.validation, worker_init_fn=seed_worker,
     )
     return train_loader, test_loader
 
@@ -1235,6 +1254,8 @@ def load_state_dict(path: Path) -> dict[str, torch.Tensor]:
 
 # %%
 def run_experiment() -> dict[str, object]:
+    split = "val" if CFG.validation else "test"
+    score_key = split + "_top1"
     train_loader, test_loader = make_loaders()
     teacher = MODEL_FACTORY[CFG.teacher_arch]().to(DEVICE)
     teacher_state = load_state_dict(obtain_teacher_checkpoint())
@@ -1248,7 +1269,7 @@ def run_experiment() -> dict[str, object]:
     print(f"Teacher {teacher_name} ({CFG.teacher_source}): top1={teacher_metrics['top1']:.2f}, top5={teacher_metrics['top5']:.2f}"
           + (f" | student arch {CFG.student_arch}" if CFG.student_arch != "resnet20" else ""))
     min_top1 = MDISTILLER_TEACHERS[CFG.teacher_arch][2] if CFG.teacher_source == "mdistiller" else 0.0
-    if CFG.teacher_source == "mdistiller" and not CFG.limit_eval_batches and teacher_metrics["top1"] < min_top1:
+    if not CFG.validation and CFG.teacher_source == "mdistiller" and not CFG.limit_eval_batches and teacher_metrics["top1"] < min_top1:
         raise RuntimeError(f"mdistiller teacher top1 {teacher_metrics['top1']:.2f} < {min_top1}: weight mapping is wrong")
 
     # Re-seed after teacher validation so student initialization is independent of loader iteration.
@@ -1269,7 +1290,27 @@ def run_experiment() -> dict[str, object]:
     history: list[dict[str, float | int]] = []
     started_at = time.time()
 
-    for epoch in range(CFG.epochs):
+    resume = os.getenv("VALIDATION_RESUME")
+    if resume:
+        if not CFG.validation:
+            raise ValueError("Resume requires validation mode")
+        saved = torch.load(resume, map_location="cpu", weights_only=True)
+        if saved["config"] != asdict(CFG) or saved["split"] != sha256(WORK_DIR / "split.json"):
+            raise ValueError("Incompatible validation checkpoint")
+        student.load_state_dict(saved["student"])
+        optimizer.load_state_dict(saved["optimizer"])
+        scheduler.load_state_dict(saved["scheduler"])
+        history, best_state = saved["history"], saved["best"]
+        best_top1 = max(row[score_key] for row in history)
+        torch.save(best_state, WORK_DIR / "resnet20_skd_best.pth")
+        train_loader.generator.set_state(saved["loader"])
+        random.setstate(saved["python_rng"])
+        np_state = saved["numpy_rng"]
+        np.random.set_state((np_state[0], np.array(np_state[1], dtype="uint32"), *np_state[2:]))
+        torch.set_rng_state(saved["cpu_rng"])
+        if DEVICE.type == "cuda":
+            torch.cuda.set_rng_state_all(saved["gpu_rng"])
+    for epoch in range(len(history), CFG.epochs):
         CURRENT_EPOCH["value"] = epoch + 1
         train_metrics = train_one_epoch(student, teacher, train_loader, optimizer)
         test_metrics = evaluate(student, test_loader, CFG.limit_eval_batches)
@@ -1285,13 +1326,13 @@ def run_experiment() -> dict[str, object]:
             **pop_sample_weight_stats(),
             **pop_cv_stats(),
             "elapsed_seconds": time.time() - started_at,
-            **{f"test_{key}": value for key, value in test_metrics.items()},
+            **{f"{split}_{key}": value for key, value in test_metrics.items()},
         }
         history.append(row)
         print(
             f"epoch {epoch + 1:03d}/{CFG.epochs} | lr={row['lr']:.4g} | "
-            f"train top1={row['train_top1']:.2f} | test top1={row['test_top1']:.2f} | "
-            f"best={max(best_top1, row['test_top1']):.2f}"
+            f"train top1={row['train_top1']:.2f} | {split} top1={row[score_key]:.2f} | "
+            f"best={max(best_top1, row[score_key]):.2f}"
             + (f" | teacher_train_top1={row['teacher_train_top1_sw']:.2f}" if "teacher_train_top1_sw" in row else "")
             + (f" | trusted={row['sw_trusted_pct']:.2f}%" if "sw_trusted_pct" in row else "")
             + (f" | tckd_share={row['tckd_share_pct']:.1f}%" if "tckd_share_pct" in row else "")
@@ -1308,11 +1349,19 @@ def run_experiment() -> dict[str, object]:
             best_top1 = test_metrics["top1"]
             best_state = copy.deepcopy({key: value.detach().cpu() for key, value in student.state_dict().items()})
             torch.save(best_state, WORK_DIR / "resnet20_skd_best.pth")
-        torch.save(
-            {"epoch": epoch + 1, "student": student.state_dict(), "optimizer": optimizer.state_dict(), "history": history},
-            WORK_DIR / "last_checkpoint.pt",
-        )
-        scheduler.step()
+        checkpoint = {"epoch": epoch + 1, "student": student.state_dict(),
+                      "optimizer": optimizer.state_dict(), "history": history}
+        if CFG.validation:
+            scheduler.step()
+            np_state = np.random.get_state()
+            checkpoint.update(config=asdict(CFG), split=sha256(WORK_DIR / "split.json"),
+                              best=best_state, scheduler=scheduler.state_dict(),
+                              loader=train_loader.generator.get_state(), python_rng=random.getstate(),
+                              numpy_rng=(np_state[0], np_state[1].tolist(), *np_state[2:]),
+                              cpu_rng=torch.get_rng_state(), gpu_rng=torch.cuda.get_rng_state_all())
+        torch.save(checkpoint, WORK_DIR / "last_checkpoint.pt")
+        if not CFG.validation:
+            scheduler.step()
 
     if best_state is None:
         raise RuntimeError("Training did not produce a checkpoint")
@@ -1333,6 +1382,14 @@ def run_experiment() -> dict[str, object]:
         "elapsed_seconds": elapsed_seconds,
         "artifacts": ["resnet20_skd_best.pth", "last_checkpoint.pt", "history.csv", "summary.json"],
     }
+    if CFG.validation:
+        scores = [row[score_key] for row in history]
+        summary.update(split_sha256=sha256(WORK_DIR / "split.json"),
+                       best_val_epoch=scores.index(max(scores)) + 1,
+                       best_val=max(scores), final_val=scores[-1],
+                       tail10_val=float(np.mean(scores[-10:])),
+                       checkpoint_sha256=sha256(WORK_DIR / "resnet20_skd_best.pth"))
+        summary["artifacts"].append("split.json")
     with (WORK_DIR / "summary.json").open("w") as stream:
         json.dump(summary, stream, indent=2)
     print(json.dumps(summary, indent=2))
