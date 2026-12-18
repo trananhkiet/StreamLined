@@ -8,13 +8,13 @@
 |---|---|
 | Research plan | [SKD Loss3 / Loss4 — training và ablation](experiments/2026-12-19_skd_loss3_loss4_research_plan.md) |
 | Priority | P0 → P1 → P2 → P3: tập trung cải thiện **Loss3 (BC/DIR)**, giữ CE và KD của đối chứng cố định. P4 (Loss4) là nhánh mở rộng có điều kiện, không mặc định chạy tất cả. |
-| Status | **READY — N-B1 and N-B2** |
-| Next experiment/task | [N-B1 and N-B2](experiments/2026-12-19_nb1_nb2.md). P0 passed. Check both slugs before any submission. |
+| Status | **RUNNING — N-B1 and N-B2** |
+| Next experiment/task | [N-B1 and N-B2](experiments/2026-12-19_nb1_nb2.md). Monitor both, no resubmission. Validate full histories, split, best, final and TB10 before N2 probes. [P0 passed](experiments/2026-12-19_p0.md). |
 | Primary pair | ResNet56 → ResNet20, teacher mdistiller, CIFAR-100; đối chứng E4 (300 epochs, B=64, T=4, milestones 100/188/250). |
-| Active Kaggle run | [P0 smoke v1](https://www.kaggle.com/code/trananhkiet/streamlined-p0-validation-smoke) COMPLETE, e77e3d2, T4, 2026-12-19 01:24 ICT |
+| Active Kaggle run | [N-B1 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n-b1-validation-2022) and [N-B2 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n-b2-validation-2022) both RUNNING, T4, bc01185, 2026-12-19 01:27 ICT, ETA 06:10–06:45 ICT. |
 | Scheduler | Đã bật lịch 6 giờ từ 2026-12-19 01:07:41 ICT (UTC+7). Đồng bộ origin/main trước mỗi lượt, kiểm tra run live ở cả hai tài khoản, tối đa hai run/tài khoản nếu đủ điều kiện. |
 | GPU quota | Before smoke 30 h available per account, 0 reserved. Recheck before submission. |
-| Latest decision | Ưu tiên đo cơ chế, không lặp I1 (bỏ /C + tăng BC) hoặc CV1 (thay teacher target strong bằng weak). J2 cũ xáo trọng số CE/KD chứ không xáo Gram. |
+| Latest decision | P0 supports matched row L2 as a control. Wait for both paired baselines. Next scheduled check 07:07 ICT. |
 
 ### Next action checklist (từng bước, không bỏ qua)
 
