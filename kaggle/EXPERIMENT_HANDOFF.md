@@ -1,5 +1,48 @@
 # SKD experiment handoff
 
+## ACTIVE PLAN — 2026-12-19 (Loss3 / Loss4 research)
+
+> **Agent: đọc phần ACTIVE PLAN này trước.** Đây là trạng thái vận hành hiện tại của nghiên cứu; toàn bộ nội dung phía dưới mục Historical handoff chỉ là lịch sử (không tự resume lịch/experiment cũ).
+
+| Field | Current value |
+|---|---|
+| Research plan | [SKD Loss3 / Loss4 — training và ablation](experiments/2026-12-19_skd_loss3_loss4_research_plan.md) |
+| Priority | P0 → P1 → P2 → P3: tập trung cải thiện **Loss3 (BC/DIR)**, giữ CE và KD của đối chứng cố định. P4 (Loss4) là nhánh mở rộng có điều kiện, không mặc định chạy tất cả. |
+| Status | **TODO — P0** |
+| Next experiment/task | **N0a–N0e + N1:** chuẩn bị protocol/validation, unit test, chẩn đoán các checkpoint hiện có (spectrum, covariance/λ, gradient weighted, nhóm quan hệ). Chưa có code hoặc kết quả P0 mới. |
+| Primary pair | ResNet56 → ResNet20, teacher mdistiller, CIFAR-100; đối chứng E4 (300 epochs, B=64, T=4, milestones 100/188/250). |
+| Active Kaggle run | Chưa submit run nào thuộc plan mới. L1–L4 đã COMPLETE theo log lịch sử 2026-11-27; trạng thái live cần kiểm tra khi agent bắt đầu. |
+| Scheduler | Chưa tạo scheduler cho plan mới. Không suy ra lịch cũ đang bật/tắt từ log lịch sử; kiểm tra live trước khi tạo lịch. |
+| GPU quota | Chưa kiểm tra quota hiện tại; không dùng số quota lịch sử làm ngân sách hiện hành. |
+| Latest decision | Ưu tiên đo cơ chế, không lặp I1 (bỏ /C + tăng BC) hoặc CV1 (thay teacher target strong bằng weak). J2 cũ xáo trọng số CE/KD chứ không xáo Gram. |
+
+### Next action checklist (từng bước, không bỏ qua)
+
+- [ ] Đọc toàn bộ active research plan, inspect git HEAD và trạng thái live của Kaggle/automation. Kiểm tra checkpoint sẵn có, dataset, teacher SHA-256, GPU quota và quyền truy cập. Không tự đổi tài khoản khi chưa được người dùng cho phép.
+- [ ] P0/N0: implement split train/validation cố định theo ID ảnh gốc, regression tests (legacy E4/F1b unchanged khi flags mới tắt); chuẩn bị diagnostic code và logs.
+- [ ] P0/N1: đo phổ covariance và gradient raw/weighted trên checkpoint có sẵn, thử centered Gram/row L2/adaptive metric/shuffle trên batches; chọn dose theo calibration thay vì tăng hệ số BC tùy ý. Ưu tiên không full train trong P0. Nếu thiếu checkpoint, ghi rõ blocker và đề xuất probe ngắn có đối chứng.
+- [ ] Ghi kết quả P0 vào report mới dưới `kaggle/experiments/`, cập nhật ledger trong plan và phần ACTIVE PLAN này (commit SHA, artifact links, tiêu chí gate, experiment tiếp theo), push Git.
+- [ ] P1: sau khi P0 qua gate, tạo baseline validation matched N-B1 (BC off), N-B2 (legacy BC), rồi kiểm tra N2-2 (permuted teacher Gram riêng nhánh BC) / N2-3 (row L2). Chỉ chạy các thí nghiệm đủ điều kiện, không dùng best test lịch sử làm baseline validation.
+- [ ] P2/P3: chuyển theo bằng chứng và gate trong plan; nếu kết quả inconclusive, ghi nhận trung thực. Chỉ kết hợp biến thể đã có lợi độc lập. P4/Loss4 là conditional, cân nhắc sau khi đánh giá Loss3 và xin xác nhận nếu mở rộng phạm vi hoặc ngân sách.
+- [ ] P5/P6: multi-seed và architecture transfer khi candidate qua gate; ghi kết quả âm và limitation.
+
+### Quy tắc vận hành cho agent khi người dùng yêu cầu tiếp tục training
+
+1. Mỗi lần bắt đầu hoặc scheduler trigger, đọc ACTIVE PLAN + research plan + report của run đang theo dõi; quyết định dựa trên state/actual logs, không dựa vào status cũ.
+2. Nếu có run QUEUED/RUNNING, **không submit trùng**; theo dõi đúng account, slug, version/session, source commit, seed, teacher/student pair. Kiểm tra quota đủ trước submit; không gửi hàng loạt các thử nghiệm chưa qua gate. Chỉ một run mới tại một thời điểm theo mặc định (song song phải được cho phép rõ).
+3. Trước submit: ghi giả thuyết, exact env, dataset attach, validation split hash, seed, teacher SHA, notebook/metadata, GPU estimate và gate; unit test + smoke test PASS; verify không giới hạn batch trong full run. Các env mới trong research plan là **đề xuất, chưa implement**; không submit notebook giả định chúng tồn tại.
+4. Nếu được giao chạy, có thể submit rồi đặt scheduler monitor theo ETA (ví dụ probe 1–2h, R56→R20 full ~5h, R110→R32 ~6.5h). Monitor đọc trạng thái live; COMPLETE → kiểm log đủ epochs, thu summary/history/checkpoint, ghi results & decision, commit/push; FAILED/BLOCKED → ghi lỗi và dừng (không retry vô hạn). Scheduler chỉ monitor hoặc chuyển đúng experiment đủ điều kiện trong phạm vi đã được giao; đến gate cần quyết định mới, hết quota, hoặc kết thúc plan thì tắt lịch và báo người dùng.
+5. Giữ `EXPERIMENT_HANDOFF.md` là entry point duy nhất: cập nhật **Status, Next action, Active Kaggle run, Scheduler, quota và Latest decision** ngay đầu file sau mỗi thay đổi; log chi tiết ở report riêng. Không tiếp tục các mục cũ A–L chỉ vì phía dưới có dòng "TRẠNG THÁI HIỆN TẠI".
+6. Không reveal API keys/token trong notebook/report/log/Git; chỉ dùng credential từ môi trường được phép. Không gửi một run mới hoặc bật scheduler chỉ vì đọc handoff; cần yêu cầu vận hành từ người dùng.
+
+**Last update:** 2026-12-19 — chỉ cập nhật tài liệu handoff; chưa implement, submit training, kiểm quota live hoặc bật scheduler.
+
+---
+
+## Historical handoff (archive inline — read-only context)
+
+> Các mục "Updated", "TRẠNG THÁI HIỆN TẠI", plan, lịch và quota sau đây là snapshot lịch sử trước active plan hiện tại. Giữ lại để đối chiếu, không xem là chỉ dẫn vận hành mới.
+
 Updated: 2026-11-04 08:33 UTC (trigger v5: E2 xong, E3 run 1 đang chạy).
 
 ## Mục tiêu và trạng thái
