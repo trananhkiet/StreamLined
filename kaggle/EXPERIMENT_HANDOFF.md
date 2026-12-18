@@ -8,12 +8,12 @@
 |---|---|
 | Research plan | [SKD Loss3 / Loss4 — training và ablation](experiments/2026-12-19_skd_loss3_loss4_research_plan.md) |
 | Priority | P0 → P1 → P2 → P3: tập trung cải thiện **Loss3 (BC/DIR)**, giữ CE và KD của đối chứng cố định. P4 (Loss4) là nhánh mở rộng có điều kiện, không mặc định chạy tất cả. |
-| Status | **IN PROGRESS — P0, N0 preflight** |
-| Next experiment/task | **N0a–N0e + N1:** chuẩn bị protocol/validation, unit test, chẩn đoán các checkpoint hiện có (spectrum, covariance/λ, gradient weighted, nhóm quan hệ). Source trước P0 5167998. Tiếp theo xác minh dataset, teacher SHA-256, checkpoint và quota. Chưa có kết quả P0. |
+| Status | **RUNNING — P0 GPU smoke** |
+| Next experiment/task | [P0 report](experiments/2026-12-19_p0.md). CPU N0 + E4 best/last N1 diagnostics done. Verify smoke output, restore, split and epoch before N-B1/N-B2. No duplicate submission. |
 | Primary pair | ResNet56 → ResNet20, teacher mdistiller, CIFAR-100; đối chứng E4 (300 epochs, B=64, T=4, milestones 100/188/250). |
-| Active Kaggle run | Chưa submit run nào thuộc plan mới. L1–L4 đã COMPLETE theo log lịch sử 2026-11-27; Kaggle API xác nhận cả bốn COMPLETE ngày 2026-12-19 ICT trên hai tài khoản. |
+| Active Kaggle run | [P0 smoke v1](https://www.kaggle.com/code/trananhkiet/streamlined-p0-validation-smoke) RUNNING, e77e3d2, T4, 2026-12-19 01:24 ICT, ETA 01:27–01:34 ICT. |
 | Scheduler | Đã bật lịch 6 giờ từ 2026-12-19 01:07:41 ICT (UTC+7). Đồng bộ origin/main trước mỗi lượt, kiểm tra run live ở cả hai tài khoản, tối đa hai run/tài khoản nếu đủ điều kiện. |
-| GPU quota | Chưa kiểm tra quota hiện tại; không dùng số quota lịch sử làm ngân sách hiện hành. |
+| GPU quota | Before smoke 30 h available per account, 0 reserved. Recheck before submission. |
 | Latest decision | Ưu tiên đo cơ chế, không lặp I1 (bỏ /C + tăng BC) hoặc CV1 (thay teacher target strong bằng weak). J2 cũ xáo trọng số CE/KD chứ không xáo Gram. |
 
 ### Next action checklist (từng bước, không bỏ qua)

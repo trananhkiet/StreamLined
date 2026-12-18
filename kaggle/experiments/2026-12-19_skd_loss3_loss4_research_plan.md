@@ -281,7 +281,7 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 
 | ID | Status | Seed | Split hash | BC/L4 variant | Dose | Best val | Final val | TB10 val | Δ vs paired control (pp) | GPU h | Decision/link |
 |---|---|---:|---|---|---:|---:|---:|---:|---:|---:|---|
-| N0/N1 | RUNNING | 2022 | TBD | E4 best/last diagnostics | legacy vs row-L2 | — | — | — | — | 0 | [P0](2026-12-19_p0.md) |
+| N0/N1 | RUNNING | 2022 | 66ace2af | E4 best/last diagnostics | legacy vs row-L2 | — | — | — | — | 0 | [P0](2026-12-19_p0.md) |
 | N-B1 | TODO | 2022 | TBD | BC off | 0 | — | — | — | — | — | — |
 | N-B2 | TODO | 2022 | TBD | legacy | legacy | — | — | — | — | — | — |
 | N2-2 | TODO | 2022 | TBD | shuffled Gram | matched | — | — | — | — | — | — |
