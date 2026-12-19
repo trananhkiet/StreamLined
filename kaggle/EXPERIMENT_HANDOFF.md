@@ -8,13 +8,13 @@
 |---|---|
 | Research plan | [SKD Loss3 / Loss4 — training và ablation](experiments/2026-12-19_skd_loss3_loss4_research_plan.md) |
 | Priority | P0 → P1 → P2 → P3: tập trung cải thiện **Loss3 (BC/DIR)**, giữ CE và KD của đối chứng cố định. P4 (Loss4) là nhánh mở rộng có điều kiện, không mặc định chạy tất cả. |
-| Status | RUNNING — P1 N2-0 through N2-3, seed 2022 |
-| Next experiment/task | 13:07 ICT 2026-12-19 check [four probes](experiments/2026-12-19_n2_probes.md) on both accounts. Do not resubmit. Verify all 60 epochs and split, compare within schedule before promotion. [300 epoch results](experiments/2026-12-19_nb1_nb2.md). |
+| Status | P1 COMPLETE, preparing P2 N2-4/6/7 |
+| Next experiment/task | [P2 protocol](experiments/2026-12-19_p2.md). Check both accounts before submission. |
 | Primary pair | ResNet56 → ResNet20, teacher mdistiller, CIFAR-100; đối chứng E4 (300 epochs, B=64, T=4, milestones 100/188/250). |
-| Active Kaggle run | [N2-0 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n2-0-probe-2022) · [N2-1 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n2-1-probe-2022) · [N2-2 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-n2-2-probe-2022) · [N2-3 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-n2-3-probe-2022) all RUNNING, T4, ae1909f, 2026-12-19 07:08 ICT, ETA 08:13–08:28 ICT. |
-| Scheduler | Đã bật lịch 6 giờ từ 2026-12-19 01:07:41 ICT (UTC+7). Đồng bộ origin/main trước mỗi lượt, kiểm tra run live ở cả hai tài khoản, tối đa hai run/tài khoản nếu đủ điều kiện. |
-| GPU quota | 30 h each, zero reserved before launch 07:07 ICT. Two T4 jobs per account now. |
-| Latest decision | N-B2 +0.46 pp best, +0.58 final, +0.572 TB10. Proceed to matched P1 screens. |
+| Active Kaggle run | None. [P1 verified](experiments/2026-12-19_n2_probes.md). |
+| Scheduler | 04:06, 10:06, 16:06, 22:06 Asia/Ho_Chi_Minh. Sync Git and check both accounts, max two runs each. |
+| GPU quota | 27.81 h / 27.98 h remaining before launch, zero reserved. |
+| Latest decision | Aligned beats off. Permuted inconclusive, row L2 lower. No P1 promotion. |
 
 ### Next action checklist (từng bước, không bỏ qua)
 
