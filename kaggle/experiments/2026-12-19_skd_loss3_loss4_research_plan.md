@@ -291,9 +291,9 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 | N2-4 | COMPLETE | 2022 | 66ace2af | centered Gram | 0.49212338 | 71.20 | 71.16 | 71.014 | -0.78 | 0.885 | — |
 | N2-6 | COMPLETE | 2022 | 66ace2af | adaptive | 0.0022862054 | 71.30 | 71.30 | 70.962 | -0.68 | 0.890 | [P2](2026-12-19_p2.md) |
 | N2-7 | COMPLETE | 2022 | 66ace2af | detached | 0.0026881314 | 71.34 | 71.20 | 71.030 | -0.64 | 0.917 | [P2](2026-12-19_p2.md) |
-| N2-8a | READY | 2022 | 66ace2af | rho 0.1 | matched | — | — | — | — | — | [protocol](2026-12-19_p2_metrics.md) |
-| N2-8b | READY | 2022 | 66ace2af | rho 0.9 | matched | — | — | — | — | — | [protocol](2026-12-19_p2_metrics.md) |
-| N2-9 | READY | 2022 | 66ace2af | teacher covariance | matched | — | — | — | — | — | [protocol](2026-12-19_p2_metrics.md) |
+| N2-8a | QUEUED | 2022 | 66ace2af | rho 0.1 | 0.00094070553 | — | — | — | — | — | [protocol](2026-12-19_p2_metrics.md) |
+| N2-8b | QUEUED | 2022 | 66ace2af | rho 0.9 | 0.0026157040 | — | — | — | — | — | [protocol](2026-12-19_p2_metrics.md) |
+| N2-9 | QUEUED | 2022 | 66ace2af | teacher covariance | 0.0058886448 | — | — | — | — | — | [protocol](2026-12-19_p2_metrics.md) |
 | N4-2 | CONDITIONAL | 2022 | TBD | prototype | matched | — | — | — | — | — | — |
 | N4-6/8 | CONDITIONAL | 2022 | TBD | paired / +dynamic | matched | — | — | — | — | — | — |
 
