@@ -544,6 +544,11 @@ def changed_relations(order: torch.Tensor) -> float:
 def paper_skd_loss(
     student_logits: torch.Tensor, teacher_logits: torch.Tensor, tik: float, gram_weights: torch.Tensor | None = None
 ) -> torch.Tensor:
+    if CFG.bc_mode in ("centered", "adaptive", "adaptive_detach"):
+        student_logits, teacher_logits = student_logits.float(), teacher_logits.float()
+        if CFG.bc_mode == "centered":
+            student_logits = student_logits - student_logits.mean(dim=1, keepdim=True)
+            teacher_logits = teacher_logits - teacher_logits.mean(dim=1, keepdim=True)
     num_classes = student_logits.size(1)
     student_logits = F.normalize(student_logits, p=2, dim=1)
     teacher_logits = F.normalize(teacher_logits, p=2, dim=1)
@@ -553,6 +558,16 @@ def paper_skd_loss(
         difference = difference * gram_weights
     if CFG.bc_mode == "row_l2":
         return difference.norm(dim=1).mean()
+    if CFG.bc_mode in ("adaptive", "adaptive_detach", "centered"):
+        # Explicit sample covariance supports singleton and degenerate batches.
+        residual = difference - difference.mean(dim=0, keepdim=True)
+        cov = residual.T @ residual / max(len(residual) - 1, 1)
+        if CFG.bc_mode == "adaptive_detach":
+            cov = cov.detach()
+        ridge = tik if CFG.bc_mode == "centered" else cov.diagonal().mean() + 1e-9
+        factor = torch.linalg.cholesky(cov + ridge * torch.eye(len(cov), device=cov.device))
+        white = torch.linalg.solve_triangular(factor, difference.T, upper=False)
+        return white.norm(dim=0).mean()
     if CFG.bc_mode not in ("legacy", "permuted"):
         raise ValueError(f"Unknown BC_MODE: {CFG.bc_mode}")
     covariance = torch.cov(difference.T) + tik * torch.eye(difference.size(1), device=difference.device)
@@ -1154,6 +1169,17 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
             order = relation_permutation(len(labels), CURRENT_EPOCH["value"], batch_index)
             totals["changed_relations"] = totals.get("changed_relations", 0.) + len(labels)*changed_relations(order)
             bc_order = order.to(labels.device)
+        if CFG.bc_mode in ("centered", "adaptive", "adaptive_detach") and batch_index % 100 == 0:
+            with torch.no_grad():
+                z, t = student_logits.detach(), teacher_logits.detach()
+                totals["probe_samples"] = totals.get("probe_samples", 0) + 1
+                for name, value in (("abs_mean", z.mean(1).abs().mean()), ("norm", z.norm(dim=1).mean())):
+                    totals[name] = totals.get(name, 0.) + value.item()
+                if CFG.bc_mode.startswith("adaptive"):
+                    a, b = F.normalize(z), F.normalize(t)
+                    d = (a @ a.T - b @ b.T) / z.size(1)
+                    ridge = d.var(0).mean() + 1e-9
+                    totals["ridge"] = totals.get("ridge", 0.) + ridge.item()
         losses = distillation_losses(student_logits, teacher_logits, labels, kd_teacher_logits=kd_teacher_logits, view_ids=view_ids, bc_order=bc_order)
         if CFG.grad_log_every and batch_index % CFG.grad_log_every == 0:
             probe_last_layer_grads(student, student_logits, teacher_logits, labels, kd_teacher_logits=kd_teacher_logits, bc_order=bc_order)
@@ -1188,7 +1214,12 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
         totals["examples"] += batch_size
         progress.set_postfix(loss=f"{loss.item():.3f}")
 
+    samples = totals.pop("probe_samples", 0)
     examples = totals.pop("examples")
+    if samples:
+        for key in ("abs_mean", "norm", "ridge"):
+            if key in totals:
+                totals[key] *= examples / samples
     return {name: (100.0 * value / examples if name == "top1" else value / examples) for name, value in totals.items()}
 
 # %% [markdown]
