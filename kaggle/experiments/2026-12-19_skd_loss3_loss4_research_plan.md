@@ -291,9 +291,12 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 | N2-4 | COMPLETE | 2022 | 66ace2af | centered Gram | 0.49212338 | 71.20 | 71.16 | 71.014 | -0.78 | 0.885 | — |
 | N2-6 | COMPLETE | 2022 | 66ace2af | adaptive | 0.0022862054 | 71.30 | 71.30 | 70.962 | -0.68 | 0.890 | [P2](2026-12-19_p2.md) |
 | N2-7 | COMPLETE | 2022 | 66ace2af | detached | 0.0026881314 | 71.34 | 71.20 | 71.030 | -0.64 | 0.917 | [P2](2026-12-19_p2.md) |
-| N2-8a | QUEUED | 2022 | 66ace2af | rho 0.1 | 0.00094070553 | — | — | — | — | — | [protocol](2026-12-19_p2_metrics.md) |
-| N2-8b | QUEUED | 2022 | 66ace2af | rho 0.9 | 0.0026157040 | — | — | — | — | — | [protocol](2026-12-19_p2_metrics.md) |
-| N2-9 | QUEUED | 2022 | 66ace2af | teacher covariance | 0.0058886448 | — | — | — | — | — | [protocol](2026-12-19_p2_metrics.md) |
+| N2-8a | COMPLETE | 2022 | 66ace2af | rho 0.1 | 0.00094070553 | 71.64 | 71.42 | 71.392 | -0.34 | 0.906 | [protocol](2026-12-19_p2_metrics.md) |
+| N2-8b | COMPLETE | 2022 | 66ace2af | rho 0.9 | 0.0026157040 | 71.88 | 71.88 | 71.466 | -0.10 | 0.906 | [protocol](2026-12-19_p2_metrics.md) |
+| N2-9 | COMPLETE | 2022 | 66ace2af | teacher covariance | 0.0058886448 | 71.60 | 71.24 | 71.314 | -0.38 | 0.923 | [protocol](2026-12-19_p2_metrics.md) |
+| N3-1 | READY | 2022 | 66ace2af | uniform | matched | — | — | — | — | — | [protocol](2026-12-19_p3.md) |
+| N3-2 | READY | 2022 | 66ace2af | soft reliability | matched | — | — | — | — | — | [protocol](2026-12-19_p3.md) |
+| N3-4 | READY | 2022 | 66ace2af | within-view shuffle | matched | — | — | — | — | — | [protocol](2026-12-19_p3.md) |
 | N4-2 | CONDITIONAL | 2022 | TBD | prototype | matched | — | — | — | — | — | — |
 | N4-6/8 | CONDITIONAL | 2022 | TBD | paired / +dynamic | matched | — | — | — | — | — | — |
 

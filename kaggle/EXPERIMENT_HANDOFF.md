@@ -8,13 +8,13 @@
 |---|---|
 | Research plan | [SKD Loss3 / Loss4 — training và ablation](experiments/2026-12-19_skd_loss3_loss4_research_plan.md) |
 | Priority | P0 → P1 → P2 → P3: tập trung cải thiện **Loss3 (BC/DIR)**, giữ CE và KD của đối chứng cố định. P4 (Loss4) là nhánh mở rộng có điều kiện, không mặc định chạy tất cả. |
-| Status | P2 metric probes submitted, 60 epochs, seed 2022 |
-| Next experiment/task | 22:06 ICT 2026-12-19 check all [metric probes](experiments/2026-12-19_p2_metrics.md). Compare against N2-1/3/7, verify gradients and spectrum. No resubmission. |
+| Status | P2 complete, preparing P3 |
+| Next experiment/task | [Reliability probes](experiments/2026-12-19_p3.md). Check live before submission. |
 | Primary pair | ResNet56 → ResNet20, teacher mdistiller, CIFAR-100; đối chứng E4 (300 epochs, B=64, T=4, milestones 100/188/250). |
-| Active Kaggle run | [N2-8a v1](https://www.kaggle.com/code/trananhkiet/streamlined-n2-8a-probe-2022) QUEUED · [N2-8b v1](https://www.kaggle.com/code/trananhkiet/streamlined-n2-8b-probe-2022) QUEUED · [N2-9 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-n2-9-probe-2022) QUEUED. T4, source 76894be, submitted 16:13 ICT 2026-12-19. ETA 17:08–17:33 ICT plus queue time. |
+| Active Kaggle run | None. [P2 verified](experiments/2026-12-19_p2_metrics.md) |
 | Scheduler | 04:06, 10:06, 16:06, 22:06 Asia/Ho_Chi_Minh. Sync Git and check both accounts, max two runs each. |
-| GPU quota | 26.91 / 26.15 hours remaining before launch, zero reserved. |
-| Latest decision | N2-4/6/7 below aligned. No promotion. Reuse N2-7 for equivalent shrinkage midpoint. |
+| GPU quota | 25.07 / 25.21 h remaining, zero reserved before P3. |
+| Latest decision | No P2 promotion. Strong-view confidence signal supports N3-1/2/4. |
 
 ### Next action checklist (từng bước, không bỏ qua)
 
