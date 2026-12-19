@@ -284,10 +284,10 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 | N0/N1 | COMPLETE | 2022 | 66ace2af | E4 best/last diagnostics | legacy vs row-L2 | — | — | — | — | 0.0292 | [P0](2026-12-19_p0.md) |
 | N-B1 | COMPLETE | 2022 | 66ace2af | BC off | 0 | 73.94 | 73.60 | 73.610 | ref | 5.341 | [report](2026-12-19_nb1_nb2.md) |
 | N-B2 | COMPLETE | 2022 | 66ace2af | legacy | 0.5 | 74.40 | 74.18 | 74.182 | +0.46 | 5.339 | P1 |
-| N2-0 | PLANNED | 2022 | 66ace2af | probe off | 0 | — | — | — | — | — | [protocol](2026-12-19_n2_probes.md) |
-| N2-1 | PLANNED | 2022 | 66ace2af | probe aligned | 0.5 | — | — | — | — | — | control |
-| N2-2 | PLANNED | 2022 | 66ace2af | shuffled Gram | matched | — | — | — | — | — | — |
-| N2-3 | PLANNED | 2022 | 66ace2af | row-L2 | matched | — | — | — | — | — | — |
+| N2-0 | RUNNING | 2022 | 66ace2af | probe off | 0 | — | — | — | — | — | [protocol](2026-12-19_n2_probes.md) |
+| N2-1 | RUNNING | 2022 | 66ace2af | probe aligned | 0.5 | — | — | — | — | — | control |
+| N2-2 | RUNNING | 2022 | 66ace2af | shuffled Gram | 0.49209 | — | — | — | — | — | — |
+| N2-3 | RUNNING | 2022 | 66ace2af | row-L2 | 1.58099 | — | — | — | — | — | — |
 | N2-4 | TODO | 2022 | TBD | centered Gram | matched | — | — | — | — | — | — |
 | N2-6/7 | CONDITIONAL | 2022 | TBD | adaptive ± detach | matched | — | — | — | — | — | — |
 | N4-2 | CONDITIONAL | 2022 | TBD | prototype | matched | — | — | — | — | — | — |
