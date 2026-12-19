@@ -294,9 +294,9 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 | N2-8a | COMPLETE | 2022 | 66ace2af | rho 0.1 | 0.00094070553 | 71.64 | 71.42 | 71.392 | -0.34 | 0.906 | [protocol](2026-12-19_p2_metrics.md) |
 | N2-8b | COMPLETE | 2022 | 66ace2af | rho 0.9 | 0.0026157040 | 71.88 | 71.88 | 71.466 | -0.10 | 0.906 | [protocol](2026-12-19_p2_metrics.md) |
 | N2-9 | COMPLETE | 2022 | 66ace2af | teacher covariance | 0.0058886448 | 71.60 | 71.24 | 71.314 | -0.38 | 0.923 | [protocol](2026-12-19_p2_metrics.md) |
-| N3-1 | READY | 2022 | 66ace2af | uniform | matched | — | — | — | — | — | [protocol](2026-12-19_p3.md) |
-| N3-2 | READY | 2022 | 66ace2af | soft reliability | matched | — | — | — | — | — | [protocol](2026-12-19_p3.md) |
-| N3-4 | READY | 2022 | 66ace2af | within-view shuffle | matched | — | — | — | — | — | [protocol](2026-12-19_p3.md) |
+| N3-1 | QUEUED | 2022 | 66ace2af | uniform | 0.37392135 | — | — | — | — | — | [protocol](2026-12-19_p3.md) |
+| N3-2 | QUEUED | 2022 | 66ace2af | soft reliability | 0.39486289 | — | — | — | — | — | [protocol](2026-12-19_p3.md) |
+| N3-4 | QUEUED | 2022 | 66ace2af | within-view shuffle | 0.34510058 | — | — | — | — | — | [protocol](2026-12-19_p3.md) |
 | N4-2 | CONDITIONAL | 2022 | TBD | prototype | matched | — | — | — | — | — | — |
 | N4-6/8 | CONDITIONAL | 2022 | TBD | paired / +dynamic | matched | — | — | — | — | — | — |
 
