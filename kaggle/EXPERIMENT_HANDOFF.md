@@ -8,13 +8,13 @@
 |---|---|
 | Research plan | [SKD Loss3 / Loss4 — training và ablation](experiments/2026-12-19_skd_loss3_loss4_research_plan.md) |
 | Priority | P0 → P1 → P2 → P3: tập trung cải thiện **Loss3 (BC/DIR)**, giữ CE và KD của đối chứng cố định. P4 (Loss4) là nhánh mở rộng có điều kiện, không mặc định chạy tất cả. |
-| Status | P3 reliability probes submitted, 60 epochs, seed 2022 |
-| Next experiment/task | 04:06 ICT 2026-12-20 check all [reliability probes](experiments/2026-12-19_p3.md). Compare against N3-1 and N2-1, verify group gradients and control N3-4. No resubmission. |
+| Status | P3 reliability complete, preparing N3-6 |
+| Next experiment/task | [Group balance](experiments/2026-12-20_n36.md). Check both accounts before submission. |
 | Primary pair | ResNet56 → ResNet20, teacher mdistiller, CIFAR-100; đối chứng E4 (300 epochs, B=64, T=4, milestones 100/188/250). |
-| Active Kaggle run | [N3-1 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n3-1-probe-2022) QUEUED · [N3-2 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n3-2-probe-2022) QUEUED · [N3-4 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-n3-4-probe-2022) QUEUED. T4, source b4feead, submitted 22:13 ICT 2026-12-19. ETA 23:08–23:33 ICT plus queue time. |
+| Active Kaggle run | None. [Reliability results](experiments/2026-12-19_p3.md) |
 | Scheduler | 04:06, 10:06, 16:06, 22:06 Asia/Ho_Chi_Minh. Sync Git and check both accounts, max two runs each. |
-| GPU quota | 25.07 / 25.21 h remaining, zero reserved before P3. |
-| Latest decision | No P2 promotion. Strong-view confidence signal supports N3-1/2/4. |
+| GPU quota | 23.19 / 24.26 h remaining before launch, zero reserved. |
+| Latest decision | N3-2 below uniform. No promotion. Reuse N3-1 as N3-5. |
 
 ### Next action checklist (từng bước, không bỏ qua)
 
