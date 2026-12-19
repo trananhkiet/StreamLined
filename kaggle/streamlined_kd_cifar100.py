@@ -541,10 +541,29 @@ def changed_relations(order: torch.Tensor) -> float:
     return 1 - (n * (n - 1) + swaps) / (len(order) * (len(order) - 1))
 
 
+SHRINKAGE = {"shrink01": 0.1, "shrink05": 0.5, "shrink09": 0.9}
+METRIC_MODES = (*SHRINKAGE, "teacher_cov")
+
+
+@torch.no_grad()
+def detached_metric(difference, teacher_gram, mode):
+    source = teacher_gram if mode == "teacher_cov" else difference
+    residual = source - source.mean(dim=0, keepdim=True)
+    cov = residual.T @ residual / max(1, len(source) - 1)
+    avg = cov.diagonal().mean()
+    if mode == "teacher_cov":
+        ridge = avg + 1e-9
+    else:
+        rho = SHRINKAGE[mode]
+        cov = (1 - rho) * cov
+        ridge = rho * avg + 5e-10
+    return cov + ridge * torch.eye(len(cov), device=cov.device), ridge
+
+
 def paper_skd_loss(
     student_logits: torch.Tensor, teacher_logits: torch.Tensor, tik: float, gram_weights: torch.Tensor | None = None
 ) -> torch.Tensor:
-    if CFG.bc_mode in ("centered", "adaptive", "adaptive_detach"):
+    if CFG.bc_mode in ("centered", "adaptive", "adaptive_detach", *METRIC_MODES):
         student_logits, teacher_logits = student_logits.float(), teacher_logits.float()
         if CFG.bc_mode == "centered":
             student_logits = student_logits - student_logits.mean(dim=1, keepdim=True)
@@ -556,6 +575,12 @@ def paper_skd_loss(
     difference = (student_logits @ student_logits.T - teacher_logits @ teacher_logits.T) / gram_divisor
     if gram_weights is not None:
         difference = difference * gram_weights
+    if CFG.bc_mode in METRIC_MODES:
+        target = teacher_logits @ teacher_logits.T / gram_divisor
+        metric, _ = detached_metric(difference, target, CFG.bc_mode)
+        factor = torch.linalg.cholesky(metric)
+        white = torch.linalg.solve_triangular(factor, difference.T, upper=False)
+        return white.norm(dim=0).mean()
     if CFG.bc_mode == "row_l2":
         return difference.norm(dim=1).mean()
     if CFG.bc_mode in ("adaptive", "adaptive_detach", "centered"):
@@ -1169,12 +1194,21 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
             order = relation_permutation(len(labels), CURRENT_EPOCH["value"], batch_index)
             totals["changed_relations"] = totals.get("changed_relations", 0.) + len(labels)*changed_relations(order)
             bc_order = order.to(labels.device)
-        if CFG.bc_mode in ("centered", "adaptive", "adaptive_detach") and batch_index % 100 == 0:
+        if CFG.bc_mode in ("centered", "adaptive", "adaptive_detach", *METRIC_MODES) and batch_index % 100 == 0:
             with torch.no_grad():
                 z, t = student_logits.detach(), teacher_logits.detach()
                 totals["probe_samples"] = totals.get("probe_samples", 0) + 1
                 for name, value in (("abs_mean", z.mean(1).abs().mean()), ("norm", z.norm(dim=1).mean())):
                     totals[name] = totals.get(name, 0.) + value.item()
+                if CFG.bc_mode in METRIC_MODES:
+                    a, b = F.normalize(z), F.normalize(t)
+                    divisor = z.size(1) if CFG.gram_div <= 0 else CFG.gram_div
+                    target = b @ b.T / divisor
+                    metric, ridge = detached_metric(a @ a.T / divisor - target, target, CFG.bc_mode)
+                    ev = torch.linalg.eigvalsh(metric)
+                    for key, value in (("eig_min", ev[0]), ("eig_med", ev.median()),
+                                       ("eig_max", ev[-1]), ("condition", ev[-1]/ev[0]), ("ridge", ridge)):
+                        totals[key] = totals.get(key, 0.) + value.item()
                 if CFG.bc_mode.startswith("adaptive"):
                     a, b = F.normalize(z), F.normalize(t)
                     d = (a @ a.T - b @ b.T) / z.size(1)
@@ -1217,7 +1251,7 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
     samples = totals.pop("probe_samples", 0)
     examples = totals.pop("examples")
     if samples:
-        for key in ("abs_mean", "norm", "ridge"):
+        for key in ("abs_mean", "norm", "ridge", "eig_min", "eig_med", "eig_max", "condition"):
             if key in totals:
                 totals[key] *= examples / samples
     return {name: (100.0 * value / examples if name == "top1" else value / examples) for name, value in totals.items()}
