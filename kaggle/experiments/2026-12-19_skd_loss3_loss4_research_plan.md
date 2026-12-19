@@ -288,8 +288,9 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 | N2-1 | COMPLETE | 2022 | 66ace2af | probe aligned | 0.5 | 71.98 | 71.38 | 71.536 | +0.70 vs off | 1.11 | control |
 | N2-2 | COMPLETE | 2022 | 66ace2af | shuffled Gram | 0.49209 | 71.56 | 71.44 | 71.102 | -0.42 vs aligned | 1.056 | — |
 | N2-3 | COMPLETE | 2022 | 66ace2af | row-L2 | 1.58099 | 70.92 | 70.36 | 70.564 | -1.06 vs aligned | 0.927 | — |
-| N2-4 | PLANNED | 2022 | 66ace2af | centered Gram | matched | — | — | — | — | — | — |
-| N2-6/7 | PLANNED | 2022 | 66ace2af | adaptive ± detach | matched | — | — | — | — | — | — |
+| N2-4 | RUNNING | 2022 | 66ace2af | centered Gram | 0.49212338 | — | — | — | — | — | — |
+| N2-6 | RUNNING | 2022 | 66ace2af | adaptive | 0.0022862054 | — | — | — | — | — | [P2](2026-12-19_p2.md) |
+| N2-7 | RUNNING | 2022 | 66ace2af | detached | 0.0026881314 | — | — | — | — | — | [P2](2026-12-19_p2.md) |
 | N4-2 | CONDITIONAL | 2022 | TBD | prototype | matched | — | — | — | — | — | — |
 | N4-6/8 | CONDITIONAL | 2022 | TBD | paired / +dynamic | matched | — | — | — | — | — | — |
 
