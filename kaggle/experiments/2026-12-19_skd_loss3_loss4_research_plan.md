@@ -297,8 +297,8 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 | N3-1 | COMPLETE | 2022 | 66ace2af | uniform | 0.37392135 | 71.50 | 71.50 | 71.220 | ref | 0.934 | [protocol](2026-12-19_p3.md) |
 | N3-2 | COMPLETE | 2022 | 66ace2af | soft reliability | 0.39486289 | 71.28 | 70.86 | 71.030 | -0.22 | 0.919 | [protocol](2026-12-19_p3.md) |
 | N3-4 | COMPLETE | 2022 | 66ace2af | within-view shuffle | 0.34510058 | 71.12 | 71.08 | 70.910 | -0.38 | 0.932 | [protocol](2026-12-19_p3.md) |
-| N3-6a | READY | 2022 | 66ace2af | alpha 0.25 | matched | — | — | — | — | — | [protocol](2026-12-20_n36.md) |
-| N3-6b | READY | 2022 | 66ace2af | alpha 0.5 | matched | — | — | — | — | — | [protocol](2026-12-20_n36.md) |
+| N3-6a | RUNNING | 2022 | 66ace2af | alpha 0.25 | 0.23554170 | — | — | — | — | — | [protocol](2026-12-20_n36.md) |
+| N3-6b | RUNNING | 2022 | 66ace2af | alpha 0.5 | 0.14323742 | — | — | — | — | — | [protocol](2026-12-20_n36.md) |
 | N4-2 | CONDITIONAL | 2022 | TBD | prototype | matched | — | — | — | — | — | — |
 | N4-6/8 | CONDITIONAL | 2022 | TBD | paired / +dynamic | matched | — | — | — | — | — | — |
 
