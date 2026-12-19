@@ -125,6 +125,7 @@ class Config:
     # Plan item "I1": divisor of the Gram difference inside the BC term. 0 (default) = num_classes, i.e. the authors' code
     # (G_S - G_T) / C, which makes Cov(D) << the Tikhonov term (0.1) so the Mahalanobis distance degenerates to ||d|| / sqrt(0.1).
     # Set GRAM_DIV=1 to drop the 1/C scaling (Cov(D) then comparable to the Tikhonov term); retune LAMBDA_BC with it.
+    bc_mode: str = os.getenv("BC_MODE", "legacy")
     gram_div: float = float(os.getenv("GRAM_DIV", "0"))
     gram_r_wrong: float = float(os.getenv("GRAM_R_WRONG", "0.5"))
     # Cross-view KD (CV1): for STRONG-view samples the KD target is teacher(independent weak view of the SAME original
@@ -519,6 +520,27 @@ def nckd_per_sample(student_logits: torch.Tensor, teacher_logits: torch.Tensor, 
     return nontarget_weight * nckd * temperature**2
 
 
+def relation_permutation(size: int, epoch: int, batch: int) -> torch.Tensor:
+    """Independent of data/augmentation RNG, replayable across epoch resumes."""
+    if size < 3:
+        raise ValueError("At least three examples needed to change unordered pairs")
+    generator = torch.Generator().manual_seed(CFG.seed + epoch * 1_000_000 + batch)
+    identity = torch.arange(size)
+    while True:
+        order = torch.randperm(size, generator=generator)
+        if not torch.equal(order, identity):
+            return order
+
+
+def changed_relations(order: torch.Tensor) -> float:
+    # Unchanged unordered edges are pairs of fixed points or two-cycles.
+    ids = torch.arange(len(order))
+    fixed = order.eq(ids)
+    swaps = (order[order].eq(ids) & ~fixed).sum().item()
+    n = fixed.sum().item()
+    return 1 - (n * (n - 1) + swaps) / (len(order) * (len(order) - 1))
+
+
 def paper_skd_loss(
     student_logits: torch.Tensor, teacher_logits: torch.Tensor, tik: float, gram_weights: torch.Tensor | None = None
 ) -> torch.Tensor:
@@ -529,6 +551,10 @@ def paper_skd_loss(
     difference = (student_logits @ student_logits.T - teacher_logits @ teacher_logits.T) / gram_divisor
     if gram_weights is not None:
         difference = difference * gram_weights
+    if CFG.bc_mode == "row_l2":
+        return difference.norm(dim=1).mean()
+    if CFG.bc_mode not in ("legacy", "permuted"):
+        raise ValueError(f"Unknown BC_MODE: {CFG.bc_mode}")
     covariance = torch.cov(difference.T) + tik * torch.eye(difference.size(1), device=difference.device)
     covariance_inv = torch.cholesky_inverse(torch.linalg.cholesky(covariance))
     distances = torch.einsum("bi,ij,bj->b", difference, covariance_inv, difference)
@@ -608,10 +634,16 @@ def dkd_terms(
 def raw_loss_terms(
     student_logits: torch.Tensor, teacher_logits: torch.Tensor, labels: torch.Tensor, track_stats: bool = True,
     kd_teacher_logits: torch.Tensor | None = None,
+    bc_order: torch.Tensor | None = None,
 ) -> dict[str, torch.Tensor]:
     """Unweighted CE / KD / BC terms (KD and BC already include their masks).
 
     kd_teacher_logits (cross-view KD) replaces ONLY the KD target; masks and BC keep using teacher_logits."""
+    bc_teacher = teacher_logits
+    if CFG.bc_mode == "permuted":
+        if bc_order is None:
+            raise ValueError("BC permutation missing")
+        bc_teacher = teacher_logits[bc_order]
     kd_target_logits = teacher_logits if kd_teacher_logits is None else kd_teacher_logits
     if track_stats:
         LOGIT_STATS["student_std"] += student_logits.detach().std(dim=1).mean().item()
@@ -653,7 +685,7 @@ def raw_loss_terms(
     terms = {
         "ce": F.cross_entropy(student_logits, labels),
         "kd": kd_term,
-        "bc": (paper_skd_loss(student_logits, teacher_logits, CFG.tik, gram_weights) * class_mask).mean(),
+        "bc": (paper_skd_loss(student_logits, bc_teacher, CFG.tik, gram_weights) * class_mask).mean(),
     }
     if CFG.sample_weight_mode != "none":
         terms["kd_mask_fraction"] = confidence_mask.float().mean()  # no grad: skipped by the gradient probe
@@ -820,10 +852,11 @@ def pop_sample_weight_stats() -> dict[str, float]:
 def distillation_losses(
     student_logits: torch.Tensor, teacher_logits: torch.Tensor, labels: torch.Tensor, kd_teacher_logits: torch.Tensor | None = None,
     view_ids: torch.Tensor | None = None,
+    bc_order: torch.Tensor | None = None,
 ) -> dict[str, torch.Tensor]:
     if kd_teacher_logits is not None and (CFG.loss_mode != "skd" or CFG.sample_weight_mode != "none" or CFG.late_kd_start):
         raise ValueError("CROSS_VIEW_KD is defined only on the plain E4 SKD loss (LOSS_MODE=skd, SAMPLE_WEIGHT_MODE=none)")
-    raw = raw_loss_terms(student_logits, teacher_logits, labels, kd_teacher_logits=kd_teacher_logits)
+    raw = raw_loss_terms(student_logits, teacher_logits, labels, kd_teacher_logits=kd_teacher_logits, bc_order=bc_order)
     if CFG.loss_mode == "dkd":
         warmup = min(CURRENT_EPOCH["value"] / max(CFG.dkd_warmup, 1), 1.0)
         return {"ce": CFG.dkd_ce_weight * raw["ce"], "kd": warmup * raw["kd"], "bc": 0.0 * raw["bc"]}
@@ -907,9 +940,10 @@ def pop_cv_stats() -> dict[str, float]:
 def probe_last_layer_grads(
     student: nn.Module, student_logits: torch.Tensor, teacher_logits: torch.Tensor, labels: torch.Tensor,
     kd_teacher_logits: torch.Tensor | None = None,
+    bc_order: torch.Tensor | None = None,
 ) -> None:
     """Accumulate ||d term / d fc.weight||_2 of each UNWEIGHTED term (does not touch the real backward pass)."""
-    raw = raw_loss_terms(student_logits, teacher_logits, labels, track_stats=False, kd_teacher_logits=kd_teacher_logits)
+    raw = raw_loss_terms(student_logits, teacher_logits, labels, track_stats=False, kd_teacher_logits=kd_teacher_logits, bc_order=bc_order)
     for name, term in raw.items():
         if not term.requires_grad:
             continue
@@ -921,6 +955,10 @@ def probe_last_layer_grads(
 def pop_grad_stats() -> dict[str, float]:
     count = max(GRAD_STATS["count"], 1.0)
     stats = {f"gradnorm_{name}": GRAD_STATS[name] / count for name in ("ce", "kd", "bc")}
+    if CFG.validation and CFG.sample_weight_mode == "none" and CFG.loss_mode == "skd":
+        for term, scale in zip(("ce","kd","bc"), (CFG.ce_weight, CFG.kd_weight, CFG.bc_weight)):
+            stats["weighted_gradnorm_" + term] = stats["gradnorm_" + term] * scale
+        stats["fixed_half_gradnorm_bc"] = stats["gradnorm_bc"] * 0.5
     for key in GRAD_STATS:
         GRAD_STATS[key] = 0.0
     return stats
@@ -1111,9 +1149,14 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
                 CV_STATS["strong"] += strong.sum().item()
                 CV_STATS["total"] += float(labels.numel())
         student_logits = student(images)
-        losses = distillation_losses(student_logits, teacher_logits, labels, kd_teacher_logits=kd_teacher_logits, view_ids=view_ids)
+        bc_order = None
+        if CFG.bc_mode == "permuted":
+            order = relation_permutation(len(labels), CURRENT_EPOCH["value"], batch_index)
+            totals["changed_relations"] = totals.get("changed_relations", 0.) + len(labels)*changed_relations(order)
+            bc_order = order.to(labels.device)
+        losses = distillation_losses(student_logits, teacher_logits, labels, kd_teacher_logits=kd_teacher_logits, view_ids=view_ids, bc_order=bc_order)
         if CFG.grad_log_every and batch_index % CFG.grad_log_every == 0:
-            probe_last_layer_grads(student, student_logits, teacher_logits, labels, kd_teacher_logits=kd_teacher_logits)
+            probe_last_layer_grads(student, student_logits, teacher_logits, labels, kd_teacher_logits=kd_teacher_logits, bc_order=bc_order)
         loss = sum(losses.values())
         if CFG.optim_mode == "dot":
             # DOT: task loss (CE) and distillation loss (KD + BC) get their own backward pass and momentum buffer.
