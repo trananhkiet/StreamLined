@@ -671,7 +671,8 @@ def dkd_terms(
     }
 
 
-PAIR_MODES = ("pair_uniform", "pair_soft", "pair_shuffle")
+BALANCE_ALPHA = {"balance25": 0.25, "balance50": 0.5}
+PAIR_MODES = ("pair_uniform", "pair_soft", "pair_shuffle", *BALANCE_ALPHA)
 
 
 def pair_order(view_ids, epoch, batch):
@@ -688,8 +689,21 @@ def pair_errors(s, t):
     return (a @ a.T - b @ b.T).square()
 
 
+def class_groups(errors, labels):
+    same = labels[:, None] == labels[None, :]
+    for group in (same, ~same):
+        mask = torch.triu(group, diagonal=1)
+        count = mask.sum()
+        yield (errors * mask).sum() / count.clamp_min(1), count
+
+
 def pair_loss(s, t, labels, order=None):
     errors = pair_errors(s, t)
+    if CFG.bc_mode in BALANCE_ALPHA:
+        alpha = BALANCE_ALPHA[CFG.bc_mode]
+        (intra, ni), (inter, ne) = class_groups(errors, labels)
+        wi, we = alpha * (ni > 0), (1 - alpha) * (ne > 0)
+        return (wi * intra + we * inter) / (wi + we).clamp_min(1e-12)
     r = torch.ones(len(s), device=s.device)
     if CFG.bc_mode != "pair_uniform":
         r = .1 + .9 * t.detach().float().softmax(1).gather(1, labels[:, None]).flatten()
@@ -710,6 +724,15 @@ def pair_diagnostics(s, t, y, views, losses, fc):
     stats = {"pair_bc_cos": F.cosine_similarity(task, bc, dim=0).item(),
              "pair_ratio": (bc.norm()/task.norm().clamp_min(1e-12)).item()}
     errors = pair_errors(s, t)
+    if CFG.bc_mode in BALANCE_ALPHA:
+        for name, (term, count) in zip(("intra", "inter"), class_groups(errors, y)):
+            prefix = "pair_" + name
+            stats[prefix+"_pairs"] = count.item()
+            if count.item():
+                g = gradient(term)
+                stats[prefix+"_mse"] = term.item()
+                stats[prefix+"_norm"] = g.norm().item()
+                stats[prefix+"_cos"] = F.cosine_similarity(task, g, dim=0).item()
     confidence = t.detach().softmax(1).gather(1, y[:, None]).flatten()
     for idx, name in enumerate(("weak", "strong")):
         mask = views == idx
@@ -1320,6 +1343,9 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
     examples = totals.pop("examples")
     if pair_logs:
         keys = ["pair_bc_cos", "pair_ratio"]
+        if CFG.bc_mode in BALANCE_ALPHA:
+            keys.extend(f"pair_{group}_{stat}" for group in ("intra", "inter")
+                        for stat in ("pairs", "mse", "norm", "cos"))
         for name in ("weak", "strong"):
             keys.append(f"pair_{name}_acc")
             keys.extend(f"pair_{name}_{group}_{stat}" for group in ("hi", "lo")
