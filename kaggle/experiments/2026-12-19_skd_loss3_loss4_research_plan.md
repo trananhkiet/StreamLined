@@ -282,10 +282,12 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 | ID | Status | Seed | Split hash | BC/L4 variant | Dose | Best val | Final val | TB10 val | Δ vs paired control (pp) | GPU h | Decision/link |
 |---|---|---:|---|---|---:|---:|---:|---:|---:|---:|---|
 | N0/N1 | COMPLETE | 2022 | 66ace2af | E4 best/last diagnostics | legacy vs row-L2 | — | — | — | — | 0.0292 | [P0](2026-12-19_p0.md) |
-| N-B1 | RUNNING | 2022 | 66ace2af | BC off | 0 | — | — | — | — | — | — |
-| N-B2 | RUNNING | 2022 | 66ace2af | legacy | legacy | — | — | — | — | — | — |
-| N2-2 | TODO | 2022 | TBD | shuffled Gram | matched | — | — | — | — | — | — |
-| N2-3 | TODO | 2022 | TBD | row-L2 | matched | — | — | — | — | — | — |
+| N-B1 | COMPLETE | 2022 | 66ace2af | BC off | 0 | 73.94 | 73.60 | 73.610 | ref | 5.341 | [report](2026-12-19_nb1_nb2.md) |
+| N-B2 | COMPLETE | 2022 | 66ace2af | legacy | 0.5 | 74.40 | 74.18 | 74.182 | +0.46 | 5.339 | P1 |
+| N2-0 | PLANNED | 2022 | 66ace2af | probe off | 0 | — | — | — | — | — | [protocol](2026-12-19_n2_probes.md) |
+| N2-1 | PLANNED | 2022 | 66ace2af | probe aligned | 0.5 | — | — | — | — | — | control |
+| N2-2 | PLANNED | 2022 | 66ace2af | shuffled Gram | matched | — | — | — | — | — | — |
+| N2-3 | PLANNED | 2022 | 66ace2af | row-L2 | matched | — | — | — | — | — | — |
 | N2-4 | TODO | 2022 | TBD | centered Gram | matched | — | — | — | — | — | — |
 | N2-6/7 | CONDITIONAL | 2022 | TBD | adaptive ± detach | matched | — | — | — | — | — | — |
 | N4-2 | CONDITIONAL | 2022 | TBD | prototype | matched | — | — | — | — | — | — |
@@ -300,4 +302,4 @@ Status enum: TODO, DIAGNOSTIC, READY, RUNNING, COMPLETE, FAILED, CANCELED, SKIPP
 - **C (negative/mechanistic):** show when SKD degenerates to L2, whether aligned relations outperform a shuffle control, when a strong relational gradient harms student (limitations, avoid overclaim across architecture).
 - Related reading: [CVPR 2026 SKD paper](https://openaccess.thecvf.com/content/CVPR2026/papers/Jeong_Streamlined_Knowledge_Distillation_CVPR_2026_paper.pdf), [official code](https://github.com/HyunJunSik/Streamlined_Knowledge_Distillation), [Logit Standardization CVPR 2024](https://openaccess.thecvf.com/content/CVPR2024/html/Sun_Logit_Standardization_in_Knowledge_Distillation_CVPR_2024_paper.html), [DKD](https://arxiv.org/abs/2203.08679), [mdistiller](https://github.com/megvii-research/mdistiller); repo [relational/feature literature notes](../../research_notes/Loss%20KD%20CIFAR100%20ResNet20/relational_feature.md). Check DIST, MLKD, RKD, AT, correlation-based KD, cross-batch and prototype KD, consistent teacher/student function matching & Jacobian KD. Map each candidate to existing work before novelty claim; repo notes are not a substitute for reading primary papers.
 
-Current status in EXPERIMENT_HANDOFF.md. P0 complete, monitor paired validation baselines.
+Current status in EXPERIMENT_HANDOFF.md. Baselines complete. See N2 probe protocol.
