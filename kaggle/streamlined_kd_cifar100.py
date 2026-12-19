@@ -447,7 +447,7 @@ def make_loaders() -> tuple[DataLoader, DataLoader]:
     else:
         weak_set = torchvision.datasets.CIFAR100(DATA_DIR, train=True, download=False, transform=weak)
         strong_set = torchvision.datasets.CIFAR100(DATA_DIR, train=True, download=False, transform=strong)
-        if CFG.sample_weight_mode in ("teacher_correct_view_shuffled", "view_fixed"):
+        if CFG.bc_mode in PAIR_MODES or CFG.sample_weight_mode in ("teacher_correct_view_shuffled", "view_fixed"):
             weak_set, strong_set = ViewTagged(weak_set, 0), ViewTagged(strong_set, 1)
     test_set = torchvision.datasets.CIFAR100(DATA_DIR, train=CFG.validation, download=False, transform=test_transform)
     if CFG.validation:
@@ -671,6 +671,65 @@ def dkd_terms(
     }
 
 
+PAIR_MODES = ("pair_uniform", "pair_soft", "pair_shuffle")
+
+
+def pair_order(view_ids, epoch, batch):
+    generator = torch.Generator().manual_seed(CFG.seed + 500_000_000 + epoch * 1_000_000 + batch)
+    order = torch.arange(len(view_ids))
+    for view in (0, 1):
+        ids = torch.where(view_ids.cpu() == view)[0]
+        order[ids] = ids[torch.randperm(len(ids), generator=generator)]
+    return order
+
+
+def pair_errors(s, t):
+    a, b = F.normalize(s.float()), F.normalize(t.detach().float())
+    return (a @ a.T - b @ b.T).square()
+
+
+def pair_loss(s, t, labels, order=None):
+    errors = pair_errors(s, t)
+    r = torch.ones(len(s), device=s.device)
+    if CFG.bc_mode != "pair_uniform":
+        r = .1 + .9 * t.detach().float().softmax(1).gather(1, labels[:, None]).flatten()
+        if CFG.bc_mode == "pair_shuffle":
+            if order is None:
+                raise ValueError("Missing within-view permutation")
+            r = r[order]
+    weights = torch.triu(r[:, None] * r[None, :], diagonal=1)
+    return (errors * weights).sum() / weights.sum().clamp_min(1e-12)
+
+
+def pair_diagnostics(s, t, y, views, losses, fc):
+    def gradient(term):
+        return torch.autograd.grad(term, fc, retain_graph=True)[0].flatten()
+
+    task = gradient(losses["ce"] + losses["kd"])
+    bc = gradient(losses["bc"])
+    stats = {"pair_bc_cos": F.cosine_similarity(task, bc, dim=0).item(),
+             "pair_ratio": (bc.norm()/task.norm().clamp_min(1e-12)).item()}
+    errors = pair_errors(s, t)
+    confidence = t.detach().softmax(1).gather(1, y[:, None]).flatten()
+    for idx, name in enumerate(("weak", "strong")):
+        mask = views == idx
+        if not mask.any():
+            continue
+        stats["pair_"+name+"_acc"] = s.detach().argmax(1)[mask].eq(y[mask]).float().mean().item()
+        high = confidence >= confidence[mask].median()
+        for suffix, group in (("_hi", high), ("_lo", ~high)):
+            anchors = mask & group
+            if not anchors.any() or len(y) < 2:
+                continue
+            term = errors[anchors].sum() / (anchors.sum() * (len(y)-1))
+            g = gradient(term)
+            prefix = "pair_" + name + suffix
+            stats[prefix+"_mse"] = term.item()
+            stats[prefix+"_norm"] = g.norm().item()
+            stats[prefix+"_cos"] = F.cosine_similarity(task, g, dim=0).item()
+    return stats
+
+
 def raw_loss_terms(
     student_logits: torch.Tensor, teacher_logits: torch.Tensor, labels: torch.Tensor, track_stats: bool = True,
     kd_teacher_logits: torch.Tensor | None = None,
@@ -722,10 +781,13 @@ def raw_loss_terms(
             GRAM_STATS["batches"] += 1.0
     elif CFG.gram_weight_mode != "none":
         raise ValueError(f"Unknown GRAM_WEIGHT_MODE: {CFG.gram_weight_mode}")
+    ce_term = F.cross_entropy(student_logits, labels)
+    relation = (pair_loss(student_logits, teacher_logits, labels, bc_order)
+                if CFG.bc_mode in PAIR_MODES else paper_skd_loss(student_logits, bc_teacher, CFG.tik, gram_weights))
     terms = {
-        "ce": F.cross_entropy(student_logits, labels),
+        "ce": ce_term,
         "kd": kd_term,
-        "bc": (paper_skd_loss(student_logits, bc_teacher, CFG.tik, gram_weights) * class_mask).mean(),
+        "bc": (relation * class_mask).mean(),
     }
     if CFG.sample_weight_mode != "none":
         terms["kd_mask_fraction"] = confidence_mask.float().mean()  # no grad: skipped by the gradient probe
@@ -1152,6 +1214,7 @@ def _flat_grad(parameters) -> torch.Tensor:
 
 
 def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer) -> dict[str, float]:
+    pair_logs = []
     student.train()
     teacher.eval()
     totals = {"loss": 0.0, "ce": 0.0, "kd": 0.0, "bc": 0.0, "top1": 0.0, "examples": 0.0}
@@ -1162,7 +1225,7 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
         view_ids = None
         if CFG.cross_view_kd:
             images, labels, teacher_kd_images, _, is_strong = batch
-        elif CFG.sample_weight_mode in ("teacher_correct_view_shuffled", "view_fixed"):
+        elif CFG.bc_mode in PAIR_MODES or CFG.sample_weight_mode in ("teacher_correct_view_shuffled", "view_fixed"):
             images, labels, view_ids = batch
         else:
             images, labels = batch
@@ -1190,6 +1253,8 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
                 CV_STATS["total"] += float(labels.numel())
         student_logits = student(images)
         bc_order = None
+        if CFG.bc_mode == "pair_shuffle":
+            bc_order = pair_order(view_ids, CURRENT_EPOCH["value"], batch_index).to(labels.device)
         if CFG.bc_mode == "permuted":
             order = relation_permutation(len(labels), CURRENT_EPOCH["value"], batch_index)
             totals["changed_relations"] = totals.get("changed_relations", 0.) + len(labels)*changed_relations(order)
@@ -1216,6 +1281,9 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
                     totals["ridge"] = totals.get("ridge", 0.) + ridge.item()
         losses = distillation_losses(student_logits, teacher_logits, labels, kd_teacher_logits=kd_teacher_logits, view_ids=view_ids, bc_order=bc_order)
         if CFG.grad_log_every and batch_index % CFG.grad_log_every == 0:
+            if CFG.bc_mode in PAIR_MODES:
+                pair_logs.append(pair_diagnostics(student_logits, teacher_logits, labels,
+                                                  view_ids.to(labels.device), losses, student.fc.weight))
             probe_last_layer_grads(student, student_logits, teacher_logits, labels, kd_teacher_logits=kd_teacher_logits, bc_order=bc_order)
         loss = sum(losses.values())
         if CFG.optim_mode == "dot":
@@ -1250,6 +1318,16 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
 
     samples = totals.pop("probe_samples", 0)
     examples = totals.pop("examples")
+    if pair_logs:
+        keys = ["pair_bc_cos", "pair_ratio"]
+        for name in ("weak", "strong"):
+            keys.append(f"pair_{name}_acc")
+            keys.extend(f"pair_{name}_{group}_{stat}" for group in ("hi", "lo")
+                        for stat in ("mse", "norm", "cos"))
+        for key in keys:
+            values = [row[key] for row in pair_logs if key in row]
+            totals[key] = examples * float(np.mean(values)) if values else 0.
+            totals[key + "_count"] = examples * len(values)
     if samples:
         for key in ("abs_mean", "norm", "ridge", "eig_min", "eig_med", "eig_max", "condition"):
             if key in totals:
