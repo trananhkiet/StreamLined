@@ -8,10 +8,10 @@
 |---|---|
 | Research plan | [SKD Loss3 / Loss4 — training và ablation](experiments/2026-12-19_skd_loss3_loss4_research_plan.md) |
 | Priority | P0 → P1 → P2 → P3: tập trung cải thiện **Loss3 (BC/DIR)**, giữ CE và KD của đối chứng cố định. P4 (Loss4) là nhánh mở rộng có điều kiện, không mặc định chạy tất cả. |
-| Status | P3 complete, preparing P4 |
-| Next experiment/task | [Anchor screen](experiments/2026-12-20_anchors.md). Check both accounts before submission. |
+| Status | P4 anchor probes submitted, 60 epochs, seed 2022 |
+| Next experiment/task | 22:06 ICT 2026-12-20 check [anchor probes](experiments/2026-12-20_anchors.md). Compare against N2-0 and N2-1, verify prototype control and realized dose. No resubmission. |
 | Primary pair | ResNet56 → ResNet20, teacher mdistiller, CIFAR-100; đối chứng E4 (300 epochs, B=64, T=4, milestones 100/188/250). |
-| Active Kaggle run | None. [N3-7 results](experiments/2026-12-20_n37.md) |
+| Active Kaggle run | [N4-2 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n4-2-probe-2022) RUNNING · [N4-3 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n4-3-probe-2022) RUNNING · [N4-1 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-n4-1-probe-2022) RUNNING. T4, source 4f00cda, submitted 16:10 ICT 2026-12-20. ETA 17:05–17:35 ICT plus queue time. |
 | Scheduler | 04:06, 10:06, 16:06, 22:06 Asia/Ho_Chi_Minh. Sync Git and check both accounts, max two runs each. |
 | GPU quota | 20.39 / 24.26 h remaining, zero reserved before P4. |
 | Latest decision | No P3 winner. Test Loss4 replacing BC under current plan and quota. |
