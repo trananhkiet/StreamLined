@@ -8,13 +8,13 @@
 |---|---|
 | Research plan | [SKD Loss3 / Loss4 — training và ablation](experiments/2026-12-19_skd_loss3_loss4_research_plan.md) |
 | Priority | P0 → P1 → P2 → P3: tập trung cải thiện **Loss3 (BC/DIR)**, giữ CE và KD của đối chứng cố định. P4 (Loss4) là nhánh mở rộng có điều kiện, không mặc định chạy tất cả. |
-| Status | P3 group balance probes submitted, 60 epochs, seed 2022 |
-| Next experiment/task | 10:06 ICT 2026-12-20 check all [group balance probes](experiments/2026-12-20_n36.md). Compare against N3-1 and N2-1, verify group gradients and realized dose. No resubmission. |
+| Status | Group balance complete, preparing N3-7 |
+| Next experiment/task | [Cross-class neighbors](experiments/2026-12-20_n37.md). Check live before submission. |
 | Primary pair | ResNet56 → ResNet20, teacher mdistiller, CIFAR-100; đối chứng E4 (300 epochs, B=64, T=4, milestones 100/188/250). |
-| Active Kaggle run | [N3-6a v1](https://www.kaggle.com/code/trananhkiet/streamlined-n3-6a-probe-2022) RUNNING · [N3-6b v1](https://www.kaggle.com/code/trananhkiet/streamlined-n3-6b-probe-2022) RUNNING. T4, source de866cc, submitted 04:08 ICT 2026-12-20. ETA 05:03–05:28 ICT plus queue time. |
+| Active Kaggle run | None. [N3-6 results](experiments/2026-12-20_n36.md) |
 | Scheduler | 04:06, 10:06, 16:06, 22:06 Asia/Ho_Chi_Minh. Sync Git and check both accounts, max two runs each. |
-| GPU quota | 23.19 / 24.26 h remaining before launch, zero reserved. |
-| Latest decision | N3-2 below uniform. No promotion. Reuse N3-1 as N3-5. |
+| GPU quota | 21.32 / 24.26 h remaining before launch, zero reserved. |
+| Latest decision | N3-6a gain only 0.06 pp. No promotion. |
 
 ### Next action checklist (từng bước, không bỏ qua)
 
