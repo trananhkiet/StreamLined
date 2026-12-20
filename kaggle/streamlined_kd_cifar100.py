@@ -125,6 +125,8 @@ class Config:
     # Plan item "I1": divisor of the Gram difference inside the BC term. 0 (default) = num_classes, i.e. the authors' code
     # (G_S - G_T) / C, which makes Cov(D) << the Tikhonov term (0.1) so the Mahalanobis distance degenerates to ||d|| / sqrt(0.1).
     # Set GRAM_DIV=1 to drop the 1/C scaling (Cov(D) then comparable to the Tikhonov term); retune LAMBDA_BC with it.
+    loss4_mode: str = os.getenv("LOSS4_MODE", "none")
+    loss4_weight: float = float(os.getenv("LOSS4_WEIGHT", "0"))
     bc_mode: str = os.getenv("BC_MODE", "legacy")
     gram_div: float = float(os.getenv("GRAM_DIV", "0"))
     gram_r_wrong: float = float(os.getenv("GRAM_R_WRONG", "0.5"))
@@ -1260,11 +1262,81 @@ def _flat_grad(parameters) -> torch.Tensor:
     return torch.cat([p.grad.detach().reshape(-1) for p in parameters if p.grad is not None])
 
 
-def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer) -> dict[str, float]:
+def centered_units(z):
+    return F.normalize(z.float() - z.float().mean(1, keepdim=True), dim=1, eps=1e-6)
+
+
+def anchor_bank(mode, artifact=None):
+    if mode == "random":
+        return centered_units(torch.randn(100, 100, generator=torch.Generator().manual_seed(2022)))
+    if mode != "prototype":
+        return None
+    if artifact is None or artifact["split"] != sha256(WORK_DIR / "split.json"):
+        raise ValueError("Prototype split mismatch")
+    if artifact["teacher"] != sha256(obtain_teacher_checkpoint()) or artifact["counts"] != [450]*100:
+        raise ValueError("Teacher or occupancy mismatch")
+    bank = torch.tensor(artifact["anchors"], dtype=torch.float32)
+    if bank.shape != (100,100) or not torch.allclose(bank.norm(dim=1), torch.ones(100), atol=1e-5):
+        raise ValueError("Invalid prototype bank")
+    return bank
+
+
+def class_gram(z):
+    columns = z.float() - z.float().mean(0, keepdim=True)
+    valid = columns.norm(dim=0) > 1e-6
+    v = F.normalize(columns, dim=0, eps=1e-6)
+    return v.T @ v, valid
+
+
+def loss4(s, t, mode, bank=None):
+    t = t.detach()
+    if mode == "class_corr":
+        a, va = class_gram(s)
+        b, vb = class_gram(t)
+        valid = va & vb
+        mask = valid[:,None] & valid[None,:]
+        mask.fill_diagonal_(False)
+        return ((a-b).square()*mask).sum()/mask.sum().clamp_min(1)
+    if mode not in ("prototype", "random") or bank is None:
+        raise ValueError("Invalid Loss4 configuration")
+    return ((centered_units(s)-centered_units(t)) @ bank.detach().T).square().mean()
+
+
+def probe_loss4(raw, losses, fc, s, t, bank):
+    def grad(v):
+        return torch.autograd.grad(v, fc, retain_graph=True)[0].flatten()
+    task = grad(losses["ce"] + losses["kd"])
+    g = grad(raw)
+    weighted = g * CFG.loss4_weight
+    stats = dict(l4_norm=g.norm().item(), weighted_l4_norm=weighted.norm().item(),
+                 l4_ratio=(weighted.norm()/task.norm().clamp_min(1e-12)).item(),
+                 l4_cos=F.cosine_similarity(task, weighted, dim=0).item())
+    with torch.no_grad():
+        for key, z in (("student", s), ("teacher", t)):
+            if bank is None:
+                gram, valid = class_gram(z)
+                stats[key+"_valid_cols"] = valid.sum().item()
+                stats[key+"_col_var"] = z.var(0, unbiased=False).mean().item()
+                ev = torch.linalg.eigvalsh(gram)
+                stats[key+"_max_eig"] = ev[-1].item()
+                stats[key+"_median_eig"] = ev.median().item()
+            else:
+                proj = centered_units(z) @ bank.T
+                stats[key+"_anchor_std"] = proj.std(unbiased=False).item()
+                stats[key+"_anchor_max"] = proj.max(1).values.mean().item()
+    return stats
+
+
+def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer, bank=None) -> dict[str, float]:
+    l4_logs = []
     pair_logs = []
     student.train()
     teacher.eval()
     totals = {"loss": 0.0, "ce": 0.0, "kd": 0.0, "bc": 0.0, "top1": 0.0, "examples": 0.0}
+    if CFG.loss4_mode != "none":
+        if CFG.optim_mode != "sgd" or CFG.loss4_weight <= 0:
+            raise ValueError("Loss4 requires SGD and positive weight")
+        totals.update(l4=0., raw_l4=0.)
     progress = tqdm(loader, leave=False)
     for batch_index, batch in enumerate(progress):
         if CFG.limit_train_batches and batch_index >= CFG.limit_train_batches:
@@ -1332,6 +1404,12 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
                 pair_logs.append(pair_diagnostics(student_logits, teacher_logits, labels,
                                                   view_ids.to(labels.device), losses, student.fc.weight))
             probe_last_layer_grads(student, student_logits, teacher_logits, labels, kd_teacher_logits=kd_teacher_logits, bc_order=bc_order)
+        if CFG.loss4_mode != "none":
+            raw4 = loss4(student_logits, teacher_logits, CFG.loss4_mode, bank)
+            losses["l4"] = raw4 * CFG.loss4_weight
+            totals["raw_l4"] += raw4.item() * len(labels)
+            if CFG.grad_log_every and batch_index % CFG.grad_log_every == 0:
+                l4_logs.append(probe_loss4(raw4, losses, student.fc.weight, student_logits, teacher_logits, bank))
         loss = sum(losses.values())
         if CFG.optim_mode == "dot":
             # DOT: task loss (CE) and distillation loss (KD + BC) get their own backward pass and momentum buffer.
@@ -1365,6 +1443,9 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
 
     samples = totals.pop("probe_samples", 0)
     examples = totals.pop("examples")
+    if l4_logs:
+        for key in l4_logs[0]:
+            totals[key] = examples * float(np.mean([row[key] for row in l4_logs]))
     if pair_logs:
         keys = ["pair_bc_cos", "pair_ratio"]
         if CFG.bc_mode in BALANCE_ALPHA or CFG.bc_mode == "near8":
@@ -1509,6 +1590,16 @@ def run_experiment() -> dict[str, object]:
     if not CFG.validation and CFG.teacher_source == "mdistiller" and not CFG.limit_eval_batches and teacher_metrics["top1"] < min_top1:
         raise RuntimeError(f"mdistiller teacher top1 {teacher_metrics['top1']:.2f} < {min_top1}: weight mapping is wrong")
 
+    bank = None
+    if CFG.loss4_mode != "none":
+        if not CFG.validation:
+            raise ValueError("Loss4 screens require validation split")
+        artifact = None
+        if CFG.loss4_mode == "prototype":
+            artifact = json.loads((WORK_DIR / "anchors.json").read_text())
+        bank = anchor_bank(CFG.loss4_mode, artifact)
+        if bank is not None:
+            bank = bank.to(DEVICE)
     # Re-seed after teacher validation so student initialization is independent of loader iteration.
     seed_everything(CFG.seed)
     student = MODEL_FACTORY[CFG.student_arch]().to(DEVICE)
@@ -1549,7 +1640,7 @@ def run_experiment() -> dict[str, object]:
             torch.cuda.set_rng_state_all(saved["gpu_rng"])
     for epoch in range(len(history), CFG.epochs):
         CURRENT_EPOCH["value"] = epoch + 1
-        train_metrics = train_one_epoch(student, teacher, train_loader, optimizer)
+        train_metrics = train_one_epoch(student, teacher, train_loader, optimizer, bank)
         test_metrics = evaluate(student, test_loader, CFG.limit_eval_batches)
         row = {
             "epoch": epoch + 1,
@@ -1627,6 +1718,9 @@ def run_experiment() -> dict[str, object]:
                        tail10_val=float(np.mean(scores[-10:])),
                        checkpoint_sha256=sha256(WORK_DIR / "resnet20_skd_best.pth"))
         summary["artifacts"].append("split.json")
+    if CFG.loss4_mode == "prototype":
+        summary.update(anchor_sha256=sha256(WORK_DIR / "anchors.json"), occupancy=artifact["counts"])
+        summary["artifacts"].append("anchors.json")
     with (WORK_DIR / "summary.json").open("w") as stream:
         json.dump(summary, stream, indent=2)
     print(json.dumps(summary, indent=2))
