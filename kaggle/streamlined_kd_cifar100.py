@@ -125,6 +125,7 @@ class Config:
     # Plan item "I1": divisor of the Gram difference inside the BC term. 0 (default) = num_classes, i.e. the authors' code
     # (G_S - G_T) / C, which makes Cov(D) << the Tikhonov term (0.1) so the Mahalanobis distance degenerates to ||d|| / sqrt(0.1).
     # Set GRAM_DIV=1 to drop the 1/C scaling (Cov(D) then comparable to the Tikhonov term); retune LAMBDA_BC with it.
+    paired: bool = os.getenv("PAIRED", "0") == "1"
     loss4_mode: str = os.getenv("LOSS4_MODE", "none")
     loss4_weight: float = float(os.getenv("LOSS4_WEIGHT", "0"))
     bc_mode: str = os.getenv("BC_MODE", "legacy")
@@ -430,6 +431,30 @@ def split_ids(labels, per_class=50):
     return np.setdiff1d(np.arange(len(labels)), val).tolist(), sorted(val)
 
 
+class PairedViews(torch.utils.data.Dataset):
+    def __init__(self, weak, strong):
+        if weak.indices != strong.indices:
+            raise ValueError("Mismatched image IDs")
+        self.weak, self.strong = weak, strong
+
+    def __len__(self):
+        return len(self.weak)
+
+    def __getitem__(self, i):
+        w, y = self.weak[i]
+        s, other = self.strong[i]
+        if y != other:
+            raise ValueError("Mismatched labels")
+        return w, s, y, self.weak.indices[i]
+
+
+def paired_batch(batch):
+    w, s, y, ids = batch
+    if ids.unique().numel() != len(ids):
+        raise ValueError("Duplicate ID in paired batch")
+    return torch.cat((w, s)), y.repeat(2)
+
+
 def make_loaders() -> tuple[DataLoader, DataLoader]:
     prepare_cifar100()
     normalize = transforms.Normalize((0.5071, 0.4867, 0.4408), (0.2675, 0.2565, 0.2761))
@@ -459,8 +484,15 @@ def make_loaders() -> tuple[DataLoader, DataLoader]:
         weak_set, strong_set = [torch.utils.data.Subset(ds, train) for ds in (weak_set, strong_set)]
         test_set = torch.utils.data.Subset(test_set, val)
     generator = torch.Generator().manual_seed(CFG.seed)
+    dataset = ConcatDataset([weak_set, strong_set])
+    size = CFG.batch_size
+    if CFG.paired:
+        if not CFG.validation or size % 2 or CFG.cross_view_kd or CFG.sample_weight_mode != "none":
+            raise ValueError("Paired screens require validation and even batch size with same-view KD")
+        dataset = PairedViews(weak_set, strong_set)
+        size //= 2
     train_loader = DataLoader(
-        ConcatDataset([weak_set, strong_set]), batch_size=CFG.batch_size, shuffle=True,
+        dataset, batch_size=size, shuffle=True,
         num_workers=CFG.num_workers, pin_memory=True, persistent_workers=CFG.num_workers > 0 and not CFG.validation,
         worker_init_fn=seed_worker, generator=generator,
     )
@@ -1288,6 +1320,36 @@ def class_gram(z):
     return v.T @ v, valid
 
 
+DYNAMIC_MODES = ("dynamic", "dynamic_perm")
+
+
+def gram_delta(z):
+    if len(z) % 2:
+        raise ValueError("Missing paired view")
+    w, s = F.normalize(z.float(), dim=1).chunk(2)
+    return s @ s.T - w @ w.T
+
+
+def dynamic_loss(s, t, mode, epoch, batch):
+    ds, dt = gram_delta(s), gram_delta(t.detach())
+    n = len(ds)
+    if mode == "dynamic_perm" and n > 2:
+        order = relation_permutation(n, epoch, batch).to(dt.device)
+        dt = dt[order][:, order]
+    return torch.triu((ds-dt).square(), diagonal=1).sum() / max(1, n*(n-1)//2)
+
+
+@torch.no_grad()
+def paired_stats(student, s, t, labels):
+    ds, dt = gram_delta(s), gram_delta(t)
+    ok = t.argmax(1).eq(labels).float().chunk(2)
+    return dict(paired_ids=len(ds), student_delta=ds.norm().item(), teacher_delta=dt.norm().item(),
+                delta_cos=F.cosine_similarity(ds.flatten(),dt.flatten(),dim=0).item(),
+                weak_acc=ok[0].mean().item(), strong_acc=ok[1].mean().item(),
+                teacher_saturated=(t.softmax(1).amax(1)>.99).float().mean().item(),
+                bn_var=student.bn1.running_var.mean().item())
+
+
 def loss4(s, t, mode, bank=None):
     t = t.detach()
     if mode == "class_corr":
@@ -1313,6 +1375,8 @@ def probe_loss4(raw, losses, fc, s, t, bank):
                  l4_cos=F.cosine_similarity(task, weighted, dim=0).item())
     with torch.no_grad():
         for key, z in (("student", s), ("teacher", t)):
+            if CFG.loss4_mode in DYNAMIC_MODES:
+                continue
             if bank is None:
                 gram, valid = class_gram(z)
                 stats[key+"_valid_cols"] = valid.sum().item()
@@ -1328,6 +1392,7 @@ def probe_loss4(raw, losses, fc, s, t, bank):
 
 
 def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer, bank=None) -> dict[str, float]:
+    paired_logs = []
     l4_logs = []
     pair_logs = []
     student.train()
@@ -1342,7 +1407,9 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
         if CFG.limit_train_batches and batch_index >= CFG.limit_train_batches:
             break
         view_ids = None
-        if CFG.cross_view_kd:
+        if CFG.paired:
+            images, labels = paired_batch(batch)
+        elif CFG.cross_view_kd:
             images, labels, teacher_kd_images, _, is_strong = batch
         elif CFG.bc_mode in PAIR_MODES or CFG.sample_weight_mode in ("teacher_correct_view_shuffled", "view_fixed"):
             images, labels, view_ids = batch
@@ -1405,11 +1472,19 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
                                                   view_ids.to(labels.device), losses, student.fc.weight))
             probe_last_layer_grads(student, student_logits, teacher_logits, labels, kd_teacher_logits=kd_teacher_logits, bc_order=bc_order)
         if CFG.loss4_mode != "none":
-            raw4 = loss4(student_logits, teacher_logits, CFG.loss4_mode, bank)
+            if CFG.loss4_mode in DYNAMIC_MODES:
+                if not CFG.paired:
+                    raise ValueError("Dynamic loss requires paired images")
+                raw4 = dynamic_loss(student_logits, teacher_logits, CFG.loss4_mode,
+                                    CURRENT_EPOCH["value"], batch_index)
+            else:
+                raw4 = loss4(student_logits, teacher_logits, CFG.loss4_mode, bank)
             losses["l4"] = raw4 * CFG.loss4_weight
             totals["raw_l4"] += raw4.item() * len(labels)
             if CFG.grad_log_every and batch_index % CFG.grad_log_every == 0:
                 l4_logs.append(probe_loss4(raw4, losses, student.fc.weight, student_logits, teacher_logits, bank))
+        if CFG.paired and batch_index % 100 == 0:
+            paired_logs.append(paired_stats(student, student_logits, teacher_logits, labels))
         loss = sum(losses.values())
         if CFG.optim_mode == "dot":
             # DOT: task loss (CE) and distillation loss (KD + BC) get their own backward pass and momentum buffer.
@@ -1443,6 +1518,10 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
 
     samples = totals.pop("probe_samples", 0)
     examples = totals.pop("examples")
+    if paired_logs:
+        for key in paired_logs[0]:
+            totals[key] = examples * float(np.mean([row[key] for row in paired_logs]))
+        totals["epoch_images"] = examples * examples
     if l4_logs:
         for key in l4_logs[0]:
             totals[key] = examples * float(np.mean([row[key] for row in l4_logs]))
