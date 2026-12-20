@@ -306,8 +306,8 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 | N4-6 | COMPLETE | 2022 | 66ace2af | paired | 0 | 70.80 | 70.60 | 70.516 | -1.18 | 1.081 | [protocol](2026-12-20_dynamics.md) |
 | N4-8 | COMPLETE | 2022 | 66ace2af | delta Gram | 2.74396806 | 71.10 | 70.64 | 70.648 | -0.88 | 1.057 | [protocol](2026-12-20_dynamics.md) |
 | N4-9 | COMPLETE | 2022 | 66ace2af | permuted delta | 1.83396514 | 70.20 | 69.80 | 69.806 | -1.78 | 1.112 | [protocol](2026-12-20_dynamics.md) |
-| N4-11a | READY | 2022 | 66ace2af | AT BC=0 | matched | — | — | — | — | — | [protocol](2026-12-21_at.md) |
-| N4-11b | READY | 2022 | 66ace2af | AT BC=0.5 | matched | — | — | — | — | — | [protocol](2026-12-21_at.md) |
+| N4-11a | RUNNING | 2022 | 66ace2af | AT BC=0 | 3.14078368 | — | — | — | — | — | [protocol](2026-12-21_at.md) |
+| N4-11b | RUNNING | 2022 | 66ace2af | AT BC=0.5 | 3.14078368 | — | — | — | — | — | [protocol](2026-12-21_at.md) |
 
 Status enum: TODO, DIAGNOSTIC, READY, RUNNING, COMPLETE, FAILED, CANCELED, SKIPPED. Record failed and skipped configs, do not erase negative outcomes. Compare on paired seeds with same metric; report pp not relative percent. Historical best test table stays as context only.
 
