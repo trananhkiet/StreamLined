@@ -303,9 +303,9 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 | N4-2 | COMPLETE | 2022 | 66ace2af | prototype | 0.56782444 | 71.42 | 71.34 | 71.180 | -0.56 | 1.093 | [protocol](2026-12-20_anchors.md) |
 | N4-3 | COMPLETE | 2022 | 66ace2af | random anchors | 1.52005146 | 71.14 | 70.70 | 70.686 | -0.84 | 1.080 | control |
 | N4-1 | COMPLETE | 2022 | 66ace2af | class correlation | 0.03376883 | 71.66 | 71.56 | 71.492 | -0.32 | 1.106 | baseline |
-| N4-6 | READY | 2022 | 66ace2af | paired | matched | — | — | — | — | — | [protocol](2026-12-20_dynamics.md) |
-| N4-8 | READY | 2022 | 66ace2af | delta Gram | matched | — | — | — | — | — | [protocol](2026-12-20_dynamics.md) |
-| N4-9 | READY | 2022 | 66ace2af | permuted delta | matched | — | — | — | — | — | [protocol](2026-12-20_dynamics.md) |
+| N4-6 | QUEUED | 2022 | 66ace2af | paired | 0 | — | — | — | — | — | [protocol](2026-12-20_dynamics.md) |
+| N4-8 | QUEUED | 2022 | 66ace2af | delta Gram | 2.74396806 | — | — | — | — | — | [protocol](2026-12-20_dynamics.md) |
+| N4-9 | QUEUED | 2022 | 66ace2af | permuted delta | 1.83396514 | — | — | — | — | — | [protocol](2026-12-20_dynamics.md) |
 
 Status enum: TODO, DIAGNOSTIC, READY, RUNNING, COMPLETE, FAILED, CANCELED, SKIPPED. Record failed and skipped configs, do not erase negative outcomes. Compare on paired seeds with same metric; report pp not relative percent. Historical best test table stays as context only.
 
