@@ -239,13 +239,27 @@ class CifarResNet(nn.Module):
         layers.extend(BasicBlock(planes, planes) for _ in range(1, blocks))
         return nn.Sequential(*layers)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, return_stages=False):
         x = F.relu(self.bn1(self.conv1(x)), inplace=True)
-        x = self.layer1(x)
-        x = self.layer2(x)
-        x = self.layer3(x)
-        x = F.avg_pool2d(x, 8)
-        return self.fc(torch.flatten(x, 1))
+        first = self.layer1(x)
+        second = self.layer2(first)
+        third = self.layer3(second)
+        logits = self.fc(torch.flatten(F.avg_pool2d(third, 8), 1))
+        return (logits, (first, second, third)) if return_stages else logits
+
+
+def attention_transfer(student_maps, teacher_maps):
+    """Distiller/AT.py at_loss, p=2, restricted to aligned CIFAR stages."""
+    def energy(z):
+        return F.normalize(z.square().mean(1).flatten(1))
+    if len(student_maps) != 3 or len(teacher_maps) != 3:
+        raise ValueError("Expected three stages")
+    total = 0.
+    for s, t, size in zip(student_maps, teacher_maps, (32, 16, 8)):
+        if s.shape[0] != t.shape[0] or s.shape[2:] != (size, size) or t.shape[2:] != (size, size):
+            raise ValueError("Misaligned CIFAR stages")
+        total = total + F.mse_loss(energy(s), energy(t.detach()))
+    return total
 
 
 def resnet20() -> CifarResNet:
@@ -1375,7 +1389,7 @@ def probe_loss4(raw, losses, fc, s, t, bank):
                  l4_cos=F.cosine_similarity(task, weighted, dim=0).item())
     with torch.no_grad():
         for key, z in (("student", s), ("teacher", t)):
-            if CFG.loss4_mode in DYNAMIC_MODES:
+            if CFG.loss4_mode in DYNAMIC_MODES or CFG.loss4_mode == "at":
                 continue
             if bank is None:
                 gram, valid = class_gram(z)
@@ -1419,7 +1433,10 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
         labels = labels.to(DEVICE, non_blocking=True)
         kd_teacher_logits = None
         with torch.no_grad():
-            teacher_logits = teacher(images)
+            if CFG.loss4_mode == "at":
+                teacher_logits, teacher_maps = teacher(images, return_stages=True)
+            else:
+                teacher_logits = teacher(images)
             if CFG.teacher_correction == "swap":
                 teacher_logits = swap_wrong_teacher_logits(teacher_logits, labels)
             elif CFG.teacher_correction != "none":
@@ -1437,7 +1454,10 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
                     CV_STATS["tweak_right_tstrong_wrong"] += (tw_ok & ~ts_ok).sum().item()
                 CV_STATS["strong"] += strong.sum().item()
                 CV_STATS["total"] += float(labels.numel())
-        student_logits = student(images)
+        if CFG.loss4_mode == "at":
+            student_logits, student_maps = student(images, return_stages=True)
+        else:
+            student_logits = student(images)
         bc_order = None
         if CFG.bc_mode == "pair_shuffle":
             bc_order = pair_order(view_ids, CURRENT_EPOCH["value"], batch_index).to(labels.device)
@@ -1477,12 +1497,15 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
                     raise ValueError("Dynamic loss requires paired images")
                 raw4 = dynamic_loss(student_logits, teacher_logits, CFG.loss4_mode,
                                     CURRENT_EPOCH["value"], batch_index)
+            elif CFG.loss4_mode == "at":
+                raw4 = attention_transfer(student_maps, teacher_maps)
             else:
                 raw4 = loss4(student_logits, teacher_logits, CFG.loss4_mode, bank)
             losses["l4"] = raw4 * CFG.loss4_weight
             totals["raw_l4"] += raw4.item() * len(labels)
             if CFG.grad_log_every and batch_index % CFG.grad_log_every == 0:
-                l4_logs.append(probe_loss4(raw4, losses, student.fc.weight, student_logits, teacher_logits, bank))
+                param = student.layer3[-1].conv2.weight if CFG.loss4_mode == "at" else student.fc.weight
+                l4_logs.append(probe_loss4(raw4, losses, param, student_logits, teacher_logits, bank))
         if CFG.paired and batch_index % 100 == 0:
             paired_logs.append(paired_stats(student, student_logits, teacher_logits, labels))
         loss = sum(losses.values())
