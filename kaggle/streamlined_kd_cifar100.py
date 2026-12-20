@@ -672,7 +672,7 @@ def dkd_terms(
 
 
 BALANCE_ALPHA = {"balance25": 0.25, "balance50": 0.5}
-PAIR_MODES = ("pair_uniform", "pair_soft", "pair_shuffle", *BALANCE_ALPHA)
+PAIR_MODES = ("pair_uniform", "pair_soft", "pair_shuffle", *BALANCE_ALPHA, "near8")
 
 
 def pair_order(view_ids, epoch, batch):
@@ -697,8 +697,30 @@ def class_groups(errors, labels):
         yield (errors * mask).sum() / count.clamp_min(1), count
 
 
+@torch.no_grad()
+def neighbor_masks(t, labels):
+    z = F.normalize(t.float())
+    same = labels[:, None] == labels[None, :]
+    scores = (z @ z.T).masked_fill(same, -torch.inf)
+    idx = scores.topk(min(8, len(labels)), dim=1).indices
+    selected = torch.zeros_like(same).scatter_(1, idx, True)
+    near = (selected | selected.T) & ~same
+    return tuple(torch.triu(m, diagonal=1) for m in (same, near, ~same & ~near))
+
+
+def neighbor_groups(errors, t, labels):
+    for mask in neighbor_masks(t, labels):
+        count = mask.sum()
+        yield (errors * mask).sum() / count.clamp_min(1), count
+
+
 def pair_loss(s, t, labels, order=None):
     errors = pair_errors(s, t)
+    if CFG.bc_mode == "near8":
+        (intra, ni), (near, nn), (far, nf) = neighbor_groups(errors, t, labels)
+        groups = (nn > 0).float() + (nf > 0).float()
+        inter = (near + far) / groups.clamp_min(1)
+        return (ni * intra + (nn + nf) * inter) / (ni + nn + nf).clamp_min(1)
     if CFG.bc_mode in BALANCE_ALPHA:
         alpha = BALANCE_ALPHA[CFG.bc_mode]
         (intra, ni), (inter, ne) = class_groups(errors, labels)
@@ -724,8 +746,10 @@ def pair_diagnostics(s, t, y, views, losses, fc):
     stats = {"pair_bc_cos": F.cosine_similarity(task, bc, dim=0).item(),
              "pair_ratio": (bc.norm()/task.norm().clamp_min(1e-12)).item()}
     errors = pair_errors(s, t)
-    if CFG.bc_mode in BALANCE_ALPHA:
-        for name, (term, count) in zip(("intra", "inter"), class_groups(errors, y)):
+    if CFG.bc_mode in BALANCE_ALPHA or CFG.bc_mode == "near8":
+        names = ("intra", "near", "far") if CFG.bc_mode == "near8" else ("intra", "inter")
+        groups = neighbor_groups(errors, t, y) if CFG.bc_mode == "near8" else class_groups(errors, y)
+        for name, (term, count) in zip(names, groups):
             prefix = "pair_" + name
             stats[prefix+"_pairs"] = count.item()
             if count.item():
@@ -1343,8 +1367,9 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
     examples = totals.pop("examples")
     if pair_logs:
         keys = ["pair_bc_cos", "pair_ratio"]
-        if CFG.bc_mode in BALANCE_ALPHA:
-            keys.extend(f"pair_{group}_{stat}" for group in ("intra", "inter")
+        if CFG.bc_mode in BALANCE_ALPHA or CFG.bc_mode == "near8":
+            names = ("intra", "near", "far") if CFG.bc_mode == "near8" else ("intra", "inter")
+            keys.extend(f"pair_{group}_{stat}" for group in names
                         for stat in ("pairs", "mse", "norm", "cos"))
         for name in ("weak", "strong"):
             keys.append(f"pair_{name}_acc")

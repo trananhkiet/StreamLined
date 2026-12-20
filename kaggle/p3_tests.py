@@ -29,7 +29,8 @@ def test_pairs(monkeypatch, mode):
         assert torch.equal(terms[key],base[key])
     r = .1 + .9*t.softmax(1)[y,y]
     # All labels here are distinct, so balanced modes give full mass to inter-class pairs.
-    if mode == "pair_uniform" or mode in kd.BALANCE_ALPHA:
+    # At B=8 every cross-class pair is also in the top eight.
+    if mode in ("pair_uniform", "near8") or mode in kd.BALANCE_ALPHA:
         r = torch.ones_like(r)
     if mode == "pair_shuffle":
         r = r[order]
