@@ -303,9 +303,9 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 | N4-2 | COMPLETE | 2022 | 66ace2af | prototype | 0.56782444 | 71.42 | 71.34 | 71.180 | -0.56 | 1.093 | [protocol](2026-12-20_anchors.md) |
 | N4-3 | COMPLETE | 2022 | 66ace2af | random anchors | 1.52005146 | 71.14 | 70.70 | 70.686 | -0.84 | 1.080 | control |
 | N4-1 | COMPLETE | 2022 | 66ace2af | class correlation | 0.03376883 | 71.66 | 71.56 | 71.492 | -0.32 | 1.106 | baseline |
-| N4-6 | QUEUED | 2022 | 66ace2af | paired | 0 | — | — | — | — | — | [protocol](2026-12-20_dynamics.md) |
-| N4-8 | QUEUED | 2022 | 66ace2af | delta Gram | 2.74396806 | — | — | — | — | — | [protocol](2026-12-20_dynamics.md) |
-| N4-9 | QUEUED | 2022 | 66ace2af | permuted delta | 1.83396514 | — | — | — | — | — | [protocol](2026-12-20_dynamics.md) |
+| N4-6 | COMPLETE | 2022 | 66ace2af | paired | 0 | 70.80 | 70.60 | 70.516 | -1.18 | 1.081 | [protocol](2026-12-20_dynamics.md) |
+| N4-8 | COMPLETE | 2022 | 66ace2af | delta Gram | 2.74396806 | 71.10 | 70.64 | 70.648 | -0.88 | 1.057 | [protocol](2026-12-20_dynamics.md) |
+| N4-9 | COMPLETE | 2022 | 66ace2af | permuted delta | 1.83396514 | 70.20 | 69.80 | 69.806 | -1.78 | 1.112 | [protocol](2026-12-20_dynamics.md) |
 
 Status enum: TODO, DIAGNOSTIC, READY, RUNNING, COMPLETE, FAILED, CANCELED, SKIPPED. Record failed and skipped configs, do not erase negative outcomes. Compare on paired seeds with same metric; report pp not relative percent. Historical best test table stays as context only.
 
@@ -317,3 +317,5 @@ Status enum: TODO, DIAGNOSTIC, READY, RUNNING, COMPLETE, FAILED, CANCELED, SKIPP
 - Related reading: [CVPR 2026 SKD paper](https://openaccess.thecvf.com/content/CVPR2026/papers/Jeong_Streamlined_Knowledge_Distillation_CVPR_2026_paper.pdf), [official code](https://github.com/HyunJunSik/Streamlined_Knowledge_Distillation), [Logit Standardization CVPR 2024](https://openaccess.thecvf.com/content/CVPR2024/html/Sun_Logit_Standardization_in_Knowledge_Distillation_CVPR_2024_paper.html), [DKD](https://arxiv.org/abs/2203.08679), [mdistiller](https://github.com/megvii-research/mdistiller); repo [relational/feature literature notes](../../research_notes/Loss%20KD%20CIFAR100%20ResNet20/relational_feature.md). Check DIST, MLKD, RKD, AT, correlation-based KD, cross-batch and prototype KD, consistent teacher/student function matching & Jacobian KD. Map each candidate to existing work before novelty claim; repo notes are not a substitute for reading primary papers.
 
 Current status in EXPERIMENT_HANDOFF.md. Baselines complete. See N2 probe protocol.
+| N4-11a | READY | 2022 | 66ace2af | AT BC=0 | matched | — | — | — | — | — | [protocol](2026-12-21_at.md) |
+| N4-11b | READY | 2022 | 66ace2af | AT BC=0.5 | matched | — | — | — | — | — | [protocol](2026-12-21_at.md) |
