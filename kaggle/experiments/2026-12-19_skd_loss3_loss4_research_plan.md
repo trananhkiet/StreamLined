@@ -299,8 +299,10 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 | N3-4 | COMPLETE | 2022 | 66ace2af | within-view shuffle | 0.34510058 | 71.12 | 71.08 | 70.910 | -0.38 | 0.932 | [protocol](2026-12-19_p3.md) |
 | N3-6a | COMPLETE | 2022 | 66ace2af | alpha 0.25 | 0.23554170 | 71.56 | 71.56 | 71.280 | +0.06 | 0.908 | [protocol](2026-12-20_n36.md) |
 | N3-6b | COMPLETE | 2022 | 66ace2af | alpha 0.5 | 0.14323742 | 71.44 | 70.96 | 71.276 | -0.06 | 0.933 | [protocol](2026-12-20_n36.md) |
-| N3-7 | RUNNING | 2022 | 66ace2af | inter top-8 | 0.28627739 | — | — | — | — | — | [protocol](2026-12-20_n37.md) |
-| N4-2 | CONDITIONAL | 2022 | TBD | prototype | matched | — | — | — | — | — | — |
+| N3-7 | COMPLETE | 2022 | 66ace2af | inter top-8 | 0.28627739 | 71.26 | 71.26 | 70.992 | -0.24 | 0.922 | [protocol](2026-12-20_n37.md) |
+| N4-2 | READY | 2022 | 66ace2af | prototype | matched | — | — | — | — | — | [protocol](2026-12-20_anchors.md) |
+| N4-3 | READY | 2022 | 66ace2af | random anchors | matched | — | — | — | — | — | control |
+| N4-1 | READY | 2022 | 66ace2af | class correlation | matched | — | — | — | — | — | baseline |
 | N4-6/8 | CONDITIONAL | 2022 | TBD | paired / +dynamic | matched | — | — | — | — | — | — |
 
 Status enum: TODO, DIAGNOSTIC, READY, RUNNING, COMPLETE, FAILED, CANCELED, SKIPPED. Record failed and skipped configs, do not erase negative outcomes. Compare on paired seeds with same metric; report pp not relative percent. Historical best test table stays as context only.
