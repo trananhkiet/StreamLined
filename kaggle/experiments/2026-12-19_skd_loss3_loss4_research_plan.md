@@ -299,7 +299,7 @@ L_\mathrm{dyn}=\operatorname{mean}_{i<j}(\Delta G^S_{ij}-\Delta G^T_{ij})^2.$$
 | N3-4 | COMPLETE | 2022 | 66ace2af | within-view shuffle | 0.34510058 | 71.12 | 71.08 | 70.910 | -0.38 | 0.932 | [protocol](2026-12-19_p3.md) |
 | N3-6a | COMPLETE | 2022 | 66ace2af | alpha 0.25 | 0.23554170 | 71.56 | 71.56 | 71.280 | +0.06 | 0.908 | [protocol](2026-12-20_n36.md) |
 | N3-6b | COMPLETE | 2022 | 66ace2af | alpha 0.5 | 0.14323742 | 71.44 | 70.96 | 71.276 | -0.06 | 0.933 | [protocol](2026-12-20_n36.md) |
-| N3-7 | READY | 2022 | 66ace2af | inter top-8 | matched | — | — | — | — | — | [protocol](2026-12-20_n37.md) |
+| N3-7 | RUNNING | 2022 | 66ace2af | inter top-8 | 0.28627739 | — | — | — | — | — | [protocol](2026-12-20_n37.md) |
 | N4-2 | CONDITIONAL | 2022 | TBD | prototype | matched | — | — | — | — | — | — |
 | N4-6/8 | CONDITIONAL | 2022 | TBD | paired / +dynamic | matched | — | — | — | — | — | — |
 

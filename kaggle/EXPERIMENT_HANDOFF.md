@@ -8,10 +8,10 @@
 |---|---|
 | Research plan | [SKD Loss3 / Loss4 — training và ablation](experiments/2026-12-19_skd_loss3_loss4_research_plan.md) |
 | Priority | P0 → P1 → P2 → P3: tập trung cải thiện **Loss3 (BC/DIR)**, giữ CE và KD của đối chứng cố định. P4 (Loss4) là nhánh mở rộng có điều kiện, không mặc định chạy tất cả. |
-| Status | Group balance complete, preparing N3-7 |
-| Next experiment/task | [Cross-class neighbors](experiments/2026-12-20_n37.md). Check live before submission. |
+| Status | P3 neighbor probe submitted, 60 epochs, seed 2022 |
+| Next experiment/task | 16:06 ICT 2026-12-20 check [neighbor probe](experiments/2026-12-20_n37.md). Compare against N3-1 and N2-1, verify group gradients and realized dose. No resubmission. |
 | Primary pair | ResNet56 → ResNet20, teacher mdistiller, CIFAR-100; đối chứng E4 (300 epochs, B=64, T=4, milestones 100/188/250). |
-| Active Kaggle run | None. [N3-6 results](experiments/2026-12-20_n36.md) |
+| Active Kaggle run | [N3-7 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n3-7-probe-2022) RUNNING. T4, source 2653388, submitted 10:11 ICT 2026-12-20. ETA 11:06–11:31 ICT plus queue time. |
 | Scheduler | 04:06, 10:06, 16:06, 22:06 Asia/Ho_Chi_Minh. Sync Git and check both accounts, max two runs each. |
 | GPU quota | 21.32 / 24.26 h remaining before launch, zero reserved. |
 | Latest decision | N3-6a gain only 0.06 pp. No promotion. |
