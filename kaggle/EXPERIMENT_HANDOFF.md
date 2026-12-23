@@ -2,7 +2,9 @@
 
 ## ACTIVE PLAN — 2026-12-24 · Loss3 follow-up
 
-[Four-run plan and ledger](experiments/2026-12-24_loss3.md) · source e81b286, T4, 24 Dec ICT. Next review 06:52.
+[Four-run plan and ledger](experiments/2026-12-24_loss3.md) · source e81b286, T4, 24 Dec ICT. Next review 12:52 ICT.
+
+**06:52 review blocked** — The executor was unavailable. Live Kaggle status and outputs for both accounts remain unverified. No submissions made this review. The QUEUED labels and ETAs below are historical launch observations only. Check the existing v1 runs and validate completed outputs before updating results.
 
 - [N2-8b Full v1](https://www.kaggle.com/code/kitit5512trn/streamlined-n2-8b-full-2022) QUEUED, submitted 00:52, ETA 05:22–06:52 plus queue.
 - [N5-3 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n5-3-probe-2022) QUEUED, submitted 00:52, ETA 01:42–02:12 plus queue.
@@ -10,7 +12,7 @@
 - [N5-7 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-n5-7-probe-2022) QUEUED, submitted 00:52, ETA 01:42–02:12 plus queue.
 
 First activation 00:52 ICT on 24 December 2026, then 06:52, 12:52, 18:52 and repeat daily.
-Submit N2-8b Full first, then N5-3, N5-5 and N5-7. Overlap permitted within available capacity. Previous closure applies only to the archived round.
+All four runs were submitted. Do not resubmit. Previous closure applies only to the archived round.
 
 ## Archived — 2026-12-19 (Loss3 / Loss4 research)
 
