@@ -2,7 +2,7 @@
 
 ## ACTIVE PLAN — 2026-12-24 · Loss3 follow-up
 
-[Four-run plan and ledger](experiments/2026-12-24_loss3.md) · PLANNED. No submissions yet.
+[Four-run plan and ledger](experiments/2026-12-24_loss3.md) · PREPARING. Full and N5-7 on kitit5512trn, N5-3 and N5-5 on trananhkiet. No submissions yet.
 First activation 00:52 ICT on 24 December 2026, then 06:52, 12:52, 18:52 and repeat daily.
 Submit N2-8b Full first, then N5-3, N5-5 and N5-7. Overlap permitted within available capacity. Previous closure applies only to the archived round.
 
