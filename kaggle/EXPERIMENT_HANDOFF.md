@@ -1,6 +1,12 @@
 # SKD experiment handoff
 
-## ACTIVE PLAN — 2026-12-19 (Loss3 / Loss4 research)
+## ACTIVE PLAN — 2026-12-24 · Loss3 follow-up
+
+[Four-run plan and ledger](experiments/2026-12-24_loss3.md) · PLANNED. No submissions yet.
+First activation 00:52 ICT on 24 December 2026, then 06:52, 12:52, 18:52 and repeat daily.
+Submit N2-8b Full first, then N5-3, N5-5 and N5-7. Overlap permitted within available capacity. Previous closure applies only to the archived round.
+
+## Archived — 2026-12-19 (Loss3 / Loss4 research)
 
 > **Agent: đọc phần ACTIVE PLAN này trước.** Đây là trạng thái vận hành hiện tại của nghiên cứu; toàn bộ nội dung phía dưới mục Historical handoff chỉ là lịch sử (không tự resume lịch/experiment cũ).
 
