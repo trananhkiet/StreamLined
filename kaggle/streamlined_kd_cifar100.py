@@ -623,6 +623,10 @@ def paper_skd_loss(
     difference = (student_logits @ student_logits.T - teacher_logits @ teacher_logits.T) / gram_divisor
     if gram_weights is not None:
         difference = difference * gram_weights
+    if CFG.bc_mode == "isotropic":
+        residual = difference.detach() - difference.detach().mean(0, keepdim=True)
+        scale = residual.square().sum() / (len(residual) * max(1, len(residual)-1))
+        return difference.norm(dim=1).mean() / (scale + 5e-10).sqrt()
     if CFG.bc_mode in METRIC_MODES:
         target = teacher_logits @ teacher_logits.T / gram_divisor
         metric, _ = detached_metric(difference, target, CFG.bc_mode)
@@ -641,7 +645,7 @@ def paper_skd_loss(
         factor = torch.linalg.cholesky(cov + ridge * torch.eye(len(cov), device=cov.device))
         white = torch.linalg.solve_triangular(factor, difference.T, upper=False)
         return white.norm(dim=0).mean()
-    if CFG.bc_mode not in ("legacy", "permuted"):
+    if CFG.bc_mode not in ("legacy", "permuted", "identity", "label_gram"):
         raise ValueError(f"Unknown BC_MODE: {CFG.bc_mode}")
     covariance = torch.cov(difference.T) + tik * torch.eye(difference.size(1), device=difference.device)
     covariance_inv = torch.cholesky_inverse(torch.linalg.cholesky(covariance))
@@ -834,6 +838,11 @@ def raw_loss_terms(
 
     kd_teacher_logits (cross-view KD) replaces ONLY the KD target; masks and BC keep using teacher_logits."""
     bc_teacher = teacher_logits
+    # Unit rows give I or same-label Gram. Keep logits for KD and masks.
+    if CFG.bc_mode == "identity":
+        bc_teacher = torch.eye(len(labels), device=student_logits.device, dtype=student_logits.dtype)
+    elif CFG.bc_mode == "label_gram":
+        bc_teacher = F.one_hot(labels, student_logits.size(1)).to(student_logits)
     if CFG.bc_mode == "permuted":
         if bc_order is None:
             raise ValueError("BC permutation missing")
@@ -1155,6 +1164,8 @@ def pop_grad_stats() -> dict[str, float]:
     if CFG.validation and CFG.sample_weight_mode == "none" and CFG.loss_mode == "skd":
         for term, scale in zip(("ce","kd","bc"), (CFG.ce_weight, CFG.kd_weight, CFG.bc_weight)):
             stats["weighted_gradnorm_" + term] = stats["gradnorm_" + term] * scale
+        stats["bc_to_ce_kd_norm_sum"] = stats["weighted_gradnorm_bc"] / max(
+            stats["weighted_gradnorm_ce"] + stats["weighted_gradnorm_kd"], 1e-12)
         stats["fixed_half_gradnorm_bc"] = stats["gradnorm_bc"] * 0.5
     for key in GRAD_STATS:
         GRAD_STATS[key] = 0.0
@@ -1536,6 +1547,9 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
         for name, value in losses.items():
             totals[name] += value.item() * batch_size
         totals["top1"] += student_logits.argmax(1).eq(labels).sum().item()
+        if CFG.bc_mode == "label_gram":
+            pairs = labels[:, None].eq(labels).triu(1).sum().item()
+            totals["same_label_pairs_per_batch"] = totals.get("same_label_pairs_per_batch", 0.) + pairs * batch_size
         totals["examples"] += batch_size
         progress.set_postfix(loss=f"{loss.item():.3f}")
 
@@ -1810,6 +1824,7 @@ def run_experiment() -> dict[str, object]:
         "best_student_metrics": final_metrics,
         "best_student_top1_during_training": best_top1,
         "elapsed_seconds": elapsed_seconds,
+        "peak_cuda_bytes": torch.cuda.max_memory_allocated() if DEVICE.type == "cuda" else 0,
         "artifacts": ["resnet20_skd_best.pth", "last_checkpoint.pt", "history.csv", "summary.json"],
     }
     if CFG.validation:
