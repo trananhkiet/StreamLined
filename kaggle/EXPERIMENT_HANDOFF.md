@@ -2,9 +2,12 @@
 
 ## ACTIVE PLAN — [Paired 300-epoch runs](experiments/2026-12-24_paired.md)
 
-Seed 2023 verified. Preparing time-limited seed 2024 with resume checkpoints.
+25 Dec 05:10 ICT · seed 2024 T4 segments submitted, SHA 8f0bba6. Review 11:08 ICT. Check actual epoch even if Kaggle reports COMPLETE. Download last_checkpoint.pt and verify SHA against summary. Exclude partial rows from full comparisons. Do not resubmit.
 
-Source 38a25ca, submitted around 23:08 ICT 24 Dec on T4. ETA 04:00–05:08 plus queue. Reviews scheduled 25 Dec ICT at 05:08 (verify, launch seed 2024) and 11:08 (final).
+- [nb2 full 2024 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-nb2-full-2024) RUNNING, expected segment end ~09:41 ICT plus queue and export.
+- [n57 full 2024 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n57-full-2024) RUNNING, expected segment end ~10:01 ICT plus queue and export.
+
+2023 verified. N5-7 vs BC best −0.48 pp. Source 38a25ca, submitted around 23:08 ICT 24 Dec on T4.  Reviews scheduled 25 Dec ICT at 05:08 (verify, launch seed 2024) and 11:08 (final).
 
 - [nb2 full 2023 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-nb2-full-2023) COMPLETE
 - [n57 full 2023 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n57-full-2023) COMPLETE
