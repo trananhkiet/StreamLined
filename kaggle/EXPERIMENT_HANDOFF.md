@@ -2,11 +2,11 @@
 
 ## ACTIVE PLAN — N5-7 follow-up
 
-[Protocol](experiments/2026-12-24_n57.md) · Submitted 24 Dec 10:22 ICT, T4, source 46ce400. One review at 16:23 ICT. No resubmission.
+[Results](experiments/2026-12-24_n57.md#verified-results) · CLOSED 24 Dec 2026. Full seed 2022 cleared the registered gate. Probe best 71.37 ± 0.65 across three seeds. No pending runs or resubmissions.
 
-- [full-2022 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-n5-7-full-2022) RUNNING, ETA 15:00–16:23 plus queue.
+- [full-2022 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-n5-7-full-2022) COMPLETE.
 - [probe-2023 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n5-7-probe-2023) COMPLETE.
-- [probe-2024 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n5-7-probe-2024) RUNNING, source 2e9a9c6, submitted 14:41 ICT, ETA 15:35–16:05 plus queue. Review 16:23 ICT.
+- [probe-2024 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n5-7-probe-2024) COMPLETE. Source 2e9a9c6, submitted 14:41 ICT.
 
 ## Archived — 2026-12-24 · Loss3 follow-up
 
