@@ -1,6 +1,10 @@
 # SKD experiment handoff
 
-## ACTIVE PLAN — 2026-12-24 · Loss3 follow-up
+## ACTIVE PLAN — N5-7 follow-up
+
+[Protocol](experiments/2026-12-24_n57.md) · PREPARING full 2022 and probe 2023.
+
+## Archived — 2026-12-24 · Loss3 follow-up
 
 [Four-run plan and ledger](experiments/2026-12-24_loss3.md) · source e81b286, T4, 24 Dec ICT. CLOSED. API access restored, four outputs verified, no further runs. See linked final review.
 
