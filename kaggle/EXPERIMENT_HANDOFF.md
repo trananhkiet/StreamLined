@@ -1,6 +1,10 @@
 # SKD experiment handoff
 
-## ACTIVE PLAN — N5-7 follow-up
+## ACTIVE PLAN — [Paired 300-epoch runs](experiments/2026-12-24_paired.md)
+
+Preparing seed 2023. Seed 2024 reserved for the six-hour review.
+
+## Archived — N5-7 follow-up
 
 [Results](experiments/2026-12-24_n57.md#verified-results) · CLOSED 24 Dec 2026. Full seed 2022 cleared the registered gate. Probe best 71.37 ± 0.65 across three seeds. No pending runs or resubmissions.
 
