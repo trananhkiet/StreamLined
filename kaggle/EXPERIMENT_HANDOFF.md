@@ -2,7 +2,10 @@
 
 ## ACTIVE PLAN — [Paired 300-epoch runs](experiments/2026-12-24_paired.md)
 
-Preparing seed 2023. Seed 2024 reserved for the six-hour review.
+Source 38a25ca, submitted around 23:08 ICT 24 Dec on T4. ETA 04:00–05:08 plus queue. Reviews scheduled 25 Dec ICT at 05:08 (verify, launch seed 2024) and 11:08 (final).
+
+- [nb2 full 2023 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-nb2-full-2023) QUEUED
+- [n57 full 2023 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n57-full-2023) QUEUED
 
 ## Archived — N5-7 follow-up
 
