@@ -1,0 +1,17 @@
+{
+  "id": "kitit5512trn/streamlined-nb2-full-2024",
+  "title": "Streamlined nb2 full 2024",
+  "code_file": "train.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "fedesoriano/cifar100"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
