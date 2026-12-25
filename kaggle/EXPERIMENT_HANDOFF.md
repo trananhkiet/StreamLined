@@ -2,10 +2,12 @@
 
 ## ACTIVE PLAN — [Paired 300-epoch runs](experiments/2026-12-24_paired.md)
 
+**Fresh 2024 reruns requested.** Only nb2-fresh-2024 and n57-fresh-2024 are eligible after quota refresh. Start at epoch 1. No resume or timed stop. The previous partial runs below are archived and excluded.
+
 25 Dec 2026 ICT · 11:08 review completed. Seed 2024 (source 8f0bba6) PARTIAL. Verified both Kaggle v1 checkpoints. No new submissions. Quota refresh expected 26 Dec 07:00 ICT.
 
-- [nb2 full 2024 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-nb2-full-2024) PARTIAL 252/300, next epoch 253.
-- [n57 full 2024 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n57-full-2024) PARTIAL 269/300, next epoch 270.
+- [nb2 full 2024 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-nb2-full-2024) ARCHIVED 252/300.
+- [n57 full 2024 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n57-full-2024) ARCHIVED 269/300.
 
 2023 verified. N5-7 vs BC best −0.48 pp. Source 38a25ca, submitted around 23:08 ICT 24 Dec on T4.  Reviews scheduled 25 Dec ICT at 05:08 (verify, launch seed 2024) and 11:08 (final).
 
