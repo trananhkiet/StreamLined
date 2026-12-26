@@ -2,7 +2,12 @@
 
 ## ACTIVE PLAN — [Paired 300-epoch runs](experiments/2026-12-24_paired.md)
 
-**Fresh 2024 reruns requested.** Only nb2-fresh-2024 and n57-fresh-2024 are eligible after quota refresh. Start at epoch 1. No resume or timed stop. The previous partial runs below are archived and excluded.
+26 Dec 2026 07:08 ICT · Submitted both private T4 notebooks from 1127589. Fresh seed 2024, 300 epochs, no resume or timed stop. Review 13:05 ICT. Do not resubmit. Exclude archived partial runs.
+
+- [nb2 fresh 2024 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-nb2-fresh-2024) RUNNING, ETA ~12:20 ICT plus queue.
+- [n57 fresh 2024 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n57-fresh-2024) RUNNING, ETA ~12:45 ICT plus queue.
+
+### Archived partial runs
 
 25 Dec 2026 ICT · 11:08 review completed. Seed 2024 (source 8f0bba6) PARTIAL. Verified both Kaggle v1 checkpoints. No new submissions. Quota refresh expected 26 Dec 07:00 ICT.
 
