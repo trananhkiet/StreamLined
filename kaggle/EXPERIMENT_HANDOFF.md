@@ -2,10 +2,10 @@
 
 ## ACTIVE PLAN — [Paired 300-epoch runs](experiments/2026-12-24_paired.md)
 
-26 Dec 2026 07:08 ICT · Submitted both private T4 notebooks from 1127589. Fresh seed 2024, 300 epochs, no resume or timed stop. Review 13:05 ICT. Do not resubmit. Exclude archived partial runs.
+26 Dec 2026 13:05 ICT · CLOSED. Both fresh T4 runs from 1127589 verified through epoch 300. Three paired seeds, N5-7 minus BC mean best +0.04 pp, final −0.08 pp, last-ten −0.083 pp. No consistent improvement. No pending jobs.
 
-- [nb2 fresh 2024 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-nb2-fresh-2024) RUNNING, ETA ~12:20 ICT plus queue.
-- [n57 fresh 2024 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n57-fresh-2024) RUNNING, ETA ~12:45 ICT plus queue.
+- [nb2 fresh 2024 v1](https://www.kaggle.com/code/kitit5512trn/streamlined-nb2-fresh-2024) COMPLETE 300/300
+- [n57 fresh 2024 v1](https://www.kaggle.com/code/trananhkiet/streamlined-n57-fresh-2024) COMPLETE 300/300
 
 ### Archived partial runs
 
