@@ -5,18 +5,18 @@ import subprocess
 import sys
 
 RUNS = [
-    ('a1', 'cnn', 'trananhkiet'),
-    ('b1', 'expiry', 'kitit5512trn'),
-    ('a2', 'fc', 'kitit5512trn'),
-    ('a4', 'component', 'trananhkiet'),
-    ('a3', 'global', 'trananhkiet'),
-    ('b0', 'instant', 'kitit5512trn'),
+    ('kdr-cnn', 'cnn', 'trananhkiet'),
+    ('kde-ema', 'expiry', 'kitit5512trn'),
+    ('kdr-fc', 'fc', 'kitit5512trn'),
+    ('kdr-split', 'component', 'trananhkiet'),
+    ('kdr-global', 'global', 'trananhkiet'),
+    ('kde-now', 'instant', 'kitit5512trn'),
 ]
 
 seed = 2022
 if __name__ == '__main__':
     for arm, mode, owner in RUNS:
-        tag = f'route-{arm}-full-{seed}'
+        tag = f'{arm}-full-{seed}'
         folder = Path('experiments') / tag
         folder.mkdir(exist_ok=True)
         meta = json.loads(Path('experiments/nb2-fresh-2024/kernel-metadata.json').read_text())
