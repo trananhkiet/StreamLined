@@ -2,7 +2,16 @@
 
 ## ACTIVE PLAN — [P6–P10](experiments/2026-12-31_p6_p10.md)
 
-31 Dec 2026 ICT. Four P6 runs reserved for initial launch. Next collection 16:55 ICT.
+31 Dec 2026 10:58 ICT. Kaggle accepted and reported RUNNING for all four private T4 v1 runs from cfd4d5e1050a14491b951a0076c22d87eaf3583e. Fresh 300 epochs. ETA 16:15–16:45 ICT based on prior runs. Next check 16:55 ICT. Collect before assigning free slots to P8.
+
+| Run | Kaggle | State |
+|---|---|---|
+| N-B1 2023 | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-nb1-full-2023) | RUNNING |
+| N-B1 2024 | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-nb1-full-2024) | RUNNING |
+| N5-5 Identity 2022 | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-n55-full-2022) | RUNNING |
+| N2-2 Permuted 2022 | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-n22-full-2022) | RUNNING |
+
+Preflight passed on both accounts for dataset listing. R56 teacher SHA-256 matched 4143895c. CPU checks passed for 12 tests (P0, N2, N5), four notebook compilations and four synthetic R20 optimizer steps.
 
 
 ## ARCHIVE — [Paired 300-epoch runs](experiments/2026-12-24_paired.md)
