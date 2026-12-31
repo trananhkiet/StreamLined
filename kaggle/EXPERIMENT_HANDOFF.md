@@ -1,8 +1,10 @@
 # SKD experiment handoff
 
-## ACTIVE PLAN — [P6–P10](experiments/2026-12-31_p6_p10.md)
+## ACTIVE PLAN — [Component-wise KD and expiration](experiments/2026-12-31_routing.md)
 
-31 Dec 2026 10:58 ICT. Kaggle accepted and reported RUNNING for all four private T4 v1 runs from cfd4d5e1050a14491b951a0076c22d87eaf3583e. Fresh 300 epochs. ETA 16:15–16:45 ICT based on prior runs. Next check 16:55 ICT. Collect before assigning free slots to P8.
+P6 remains active. New queue pending GPU slots. [P6 protocol](experiments/2026-12-31_p6_p10.md).
+
+31 Dec 2026 10:58 ICT. Kaggle accepted and reported RUNNING for all four private T4 v1 runs from cfd4d5e1050a14491b951a0076c22d87eaf3583e. Fresh 300 epochs. ETA 16:15–16:45 ICT based on prior runs. Next check 16:55 ICT. Collect before assigning free slots to A1, B1, A2 and A4.
 
 | Run | Kaggle | State |
 |---|---|---|
