@@ -55,6 +55,7 @@ class Config:
     kd_weight: float = float(os.getenv("KD_WEIGHT", "0.5"))
     # "scalar": repo/run-B behavior, mean(KL) * mask  (mask has no real selection effect)
     # "per_sample": experiment A1, mean(mask_i * KL_i)
+    kd_route: str = os.getenv("KD_ROUTE", "none")
     kd_mask_mode: str = os.getenv("KD_MASK_MODE", "scalar")
     # Which samples the confidence mask keeps: "low" (repo/A1: teacher confidence <= median) or
     # "high" (experiment A2: teacher confidence >= median). Only changes the KD mask, not the BC mask.
@@ -239,12 +240,15 @@ class CifarResNet(nn.Module):
         layers.extend(BasicBlock(planes, planes) for _ in range(1, blocks))
         return nn.Sequential(*layers)
 
-    def forward(self, x: torch.Tensor, return_stages=False):
+    def forward(self, x: torch.Tensor, return_stages=False, return_features=False):
         x = F.relu(self.bn1(self.conv1(x)), inplace=True)
         first = self.layer1(x)
         second = self.layer2(first)
         third = self.layer3(second)
-        logits = self.fc(torch.flatten(F.avg_pool2d(third, 8), 1))
+        features = torch.flatten(F.avg_pool2d(third, 8), 1)
+        logits = self.fc(features)
+        if return_features:
+            return logits, features
         return (logits, (first, second, third)) if return_stages else logits
 
 
@@ -469,6 +473,59 @@ def paired_batch(batch):
     return torch.cat((w, s)), y.repeat(2)
 
 
+class IndexedTrainingSet(torch.utils.data.Dataset):
+    """Keep a stable key per image and augmentation stream across shuffles."""
+    def __init__(self, dataset):
+        self.dataset = dataset
+        self.gap = torch.zeros(len(dataset))
+        self.paused = torch.zeros(len(dataset), dtype=torch.bool)
+
+    def __len__(self):
+        return len(self.dataset)
+
+    def __getitem__(self, index):
+        x, y = self.dataset[index]
+        return x, y, index
+
+    @torch.no_grad()
+    def update(self, ids, gap, instant=False):
+        gap = gap.detach().cpu()
+        old = self.paused[ids]
+        score = gap if instant else .9 * self.gap[ids] + .1 * gap
+        paused = score > .05
+        if not instant:
+            paused |= old & (score > 0)
+        self.gap[ids], self.paused[ids] = score, paused
+        return paused, old & ~paused
+
+
+def kd_gates(student, losses, mode):
+    if mode == "cnn":
+        return 1., 0.
+    if mode == "fc":
+        return 0., 1.
+    params = dict(student.named_parameters())
+    grads = [torch.autograd.grad(losses[k], tuple(params.values()), retain_graph=True)
+             for k in ("ce", "kd")]
+
+    def gate(names):
+        u, v = [torch.cat([g.flatten() for k, g in zip(params, row) if k in names])
+                for row in grads]
+        return float((1 + F.cosine_similarity(u, v, dim=0).clamp(-1, 1)) / 2)
+
+    if mode == "global":
+        return (gate(set(params)),) * 2
+    head = {k for k in params if k.startswith("fc.")}
+    return gate(set(params) - head), gate(head)
+
+
+def route_logits(logits, features, fc, cnn_gate, fc_gate):
+    # Zero-valued differences change only the KD backward pass.
+    head = fc(features.detach())
+    return (logits.detach() + cnn_gate * (logits - logits.detach())
+            + (fc_gate - cnn_gate) * (head - head.detach()))
+
+
 def make_loaders() -> tuple[DataLoader, DataLoader]:
     prepare_cifar100()
     normalize = transforms.Normalize((0.5071, 0.4867, 0.4408), (0.2675, 0.2565, 0.2761))
@@ -505,6 +562,8 @@ def make_loaders() -> tuple[DataLoader, DataLoader]:
             raise ValueError("Paired screens require validation and even batch size with same-view KD")
         dataset = PairedViews(weak_set, strong_set)
         size //= 2
+    if CFG.kd_route in ("instant", "expiry"):
+        dataset = IndexedTrainingSet(dataset)
     train_loader = DataLoader(
         dataset, batch_size=size, shuffle=True,
         num_workers=CFG.num_workers, pin_memory=True, persistent_workers=CFG.num_workers > 0 and not CFG.validation,
@@ -893,7 +952,7 @@ def raw_loss_terms(
         "kd": kd_term,
         "bc": (relation * class_mask).mean(),
     }
-    if CFG.sample_weight_mode != "none":
+    if CFG.sample_weight_mode != "none" or CFG.kd_route != "none":
         terms["kd_mask_fraction"] = confidence_mask.float().mean()  # no grad: skipped by the gradient probe
     return terms
 
@@ -1118,6 +1177,7 @@ def distillation_losses(
     if CFG.sample_weight_mode != "none":
         raise ValueError(f"Unknown SAMPLE_WEIGHT_MODE: {CFG.sample_weight_mode}")
     return {
+        **({"mask_fraction": raw["kd_mask_fraction"]} if CFG.kd_route != "none" else {}),
         "ce": CFG.ce_weight * raw["ce"],
         "kd": CFG.kd_weight * raw["kd"],
         "bc": CFG.bc_weight * raw["bc"],
@@ -1417,6 +1477,14 @@ def probe_loss4(raw, losses, fc, s, t, bank):
 
 
 def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, optimizer: torch.optim.Optimizer, bank=None) -> dict[str, float]:
+    route = CFG.kd_route
+    if route != "none":
+        if (route not in ("cnn", "fc", "global", "component", "instant", "expiry")
+                or not CFG.validation or CFG.bc_weight or CFG.kd_mask_mode != "scalar"
+                or CFG.sample_weight_mode != "none" or CFG.loss4_mode != "none"
+                or CFG.paired or CFG.cross_view_kd or CFG.optim_mode != "sgd"
+                or CFG.loss_mode == "dkd"):
+            raise ValueError("KD routing requires N-B1 validation")
     paired_logs = []
     l4_logs = []
     pair_logs = []
@@ -1432,7 +1500,9 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
         if CFG.limit_train_batches and batch_index >= CFG.limit_train_batches:
             break
         view_ids = None
-        if CFG.paired:
+        if route in ("instant", "expiry"):
+            images, labels, ids = batch
+        elif CFG.paired:
             images, labels = paired_batch(batch)
         elif CFG.cross_view_kd:
             images, labels, teacher_kd_images, _, is_strong = batch
@@ -1467,6 +1537,8 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
                 CV_STATS["total"] += float(labels.numel())
         if CFG.loss4_mode == "at":
             student_logits, student_maps = student(images, return_stages=True)
+        elif route in ("cnn", "fc", "component", "global"):
+            student_logits, features = student(images, return_features=True)
         else:
             student_logits = student(images)
         bc_order = None
@@ -1519,6 +1591,24 @@ def train_one_epoch(student: nn.Module, teacher: nn.Module, loader: DataLoader, 
                 l4_logs.append(probe_loss4(raw4, losses, param, student_logits, teacher_logits, bank))
         if CFG.paired and batch_index % 100 == 0:
             paired_logs.append(paired_stats(student, student_logits, teacher_logits, labels))
+        if route != "none":
+            fraction = losses.pop("mask_fraction")
+            if route in ("instant", "expiry"):
+                gap = (student_logits.detach().softmax(1) - teacher_logits.softmax(1))
+                paused, restored = loader.dataset.update(ids, gap.gather(1, labels[:, None]).flatten(),
+                                                        route == "instant")
+                per = kd_loss(student_logits, teacher_logits, CFG.temperature, per_sample=True)
+                kd = (per * (~paused).to(per.device)).mean()
+                stats = {"paused": paused.float().mean(), "restored": restored.float().mean()}
+            else:
+                if batch_index % 100 == 0:
+                    gates = kd_gates(student, losses, route)
+                routed = route_logits(student_logits, features, student.fc, *gates)
+                kd = kd_loss(routed, teacher_logits, CFG.temperature)
+                stats = dict(zip(("cnn_gate", "fc_gate"), gates))
+            losses["kd"] = CFG.kd_weight * fraction * kd
+            for key, value in stats.items():
+                totals[key] = totals.get(key, 0.) + float(value) * len(labels)
         loss = sum(losses.values())
         if CFG.optim_mode == "dot":
             # DOT: task loss (CE) and distillation loss (KD + BC) get their own backward pass and momentum buffer.
