@@ -2,16 +2,16 @@
 
 ## ACTIVE PLAN — [Component-wise KD and expiration](experiments/2026-12-31_routing.md)
 
-31 Dec 2026 17:01 ICT. Four fresh 300 epoch T4 jobs accepted after reservation abe8cc1. Training SHA 51a37f28d88759f6db050a447e9fe4c780ed791b. ETA 5.3–6 h from GPU start (roughly 22:20–23:05 ICT plus queue). Next check 22:55 ICT. Do not resubmit.
+31 Dec 2026 22:55 ICT. [Four verified results](experiments/2026-12-31_routing.md) at 300/300, source 51a37f28d88759f6db050a447e9fe4c780ed791b. All below N-B1. Do not resubmit.
 
 | Job | Kaggle | API state |
 |---|---|---|
-| KDR-CNN | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-kdr-cnn-full-2022) | QUEUED |
-| KDE-EMA | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-kde-ema-full-2022) | QUEUED |
-| KDR-FC | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-kdr-fc-full-2022) | QUEUED |
-| KDR-SPLIT | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-kdr-split-full-2022) | QUEUED |
+| KDR-CNN | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-kdr-cnn-full-2022) | COMPLETE |
+| KDE-EMA | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-kde-ema-full-2022) | COMPLETE |
+| KDR-FC | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-kdr-fc-full-2022) | COMPLETE |
+| KDR-SPLIT | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-kdr-split-full-2022) | COMPLETE |
 
-KDR-GLOBAL and KDE-NOW waiting for capacity. Pre-submit A/B 13.60/13.66 h remaining, zero reserved. Both dataset listings verified and P6 teacher files hash matched. Recheck live quota before sending controls. If insufficient record WAIT_QUOTA and retry next tick through Sat 2 Jan 22:55 ICT.
+KDR-GLOBAL (trananhkiet) and KDE-NOW (kitit5512trn) WAIT_QUOTA, never submitted. Neither appears in owner listings. Remaining 2.495 and 2.768 GPU h, zero reserved. Both CIFAR100 listings accessible. Recheck quota and sessions next tick 1 Jan 04:55 ICT. Expected refresh Sat 2 Jan 07:00 ICT. If unchanged, first post-refresh tick 10:55 ICT. Reserve on Git before launching from scratch. Final collection Sat 22:55 ICT.
 
 ## [P6 complete and P7 analysis](experiments/2026-12-31_p6_results.md)
 
