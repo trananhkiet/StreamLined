@@ -2,7 +2,16 @@
 
 ## ACTIVE PLAN — [Component-wise KD and expiration](experiments/2026-12-31_routing.md)
 
-31 Dec 2026 17:01 ICT. RESERVED KDR-CNN, KDE-EMA, KDR-FC, KDR-SPLIT for this tick only. Source 51a37f28d88759f6db050a447e9fe4c780ed791b. KDR-GLOBAL and KDE-NOW pending. Check next at 22:55 ICT.
+31 Dec 2026 17:01 ICT. Four fresh 300 epoch T4 jobs accepted after reservation abe8cc1. Training SHA 51a37f28d88759f6db050a447e9fe4c780ed791b. ETA 5.3–6 h from GPU start (roughly 22:20–23:05 ICT plus queue). Next check 22:55 ICT. Do not resubmit.
+
+| Job | Kaggle | API state |
+|---|---|---|
+| KDR-CNN | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-kdr-cnn-full-2022) | QUEUED |
+| KDE-EMA | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-kde-ema-full-2022) | QUEUED |
+| KDR-FC | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-kdr-fc-full-2022) | QUEUED |
+| KDR-SPLIT | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-kdr-split-full-2022) | QUEUED |
+
+KDR-GLOBAL and KDE-NOW waiting for capacity. Pre-submit A/B 13.60/13.66 h remaining, zero reserved. Both dataset listings verified and P6 teacher files hash matched. Recheck live quota before sending controls. If insufficient record WAIT_QUOTA and retry next tick through Sat 2 Jan 22:55 ICT.
 
 ## [P6 complete and P7 analysis](experiments/2026-12-31_p6_results.md)
 
