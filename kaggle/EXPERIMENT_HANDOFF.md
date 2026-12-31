@@ -1,6 +1,11 @@
 # SKD experiment handoff
 
-## ACTIVE PLAN — [Paired 300-epoch runs](experiments/2026-12-24_paired.md)
+## ACTIVE PLAN — [P6–P10](experiments/2026-12-31_p6_p10.md)
+
+31 Dec 2026 ICT. Four P6 runs reserved for initial launch. Next collection 16:55 ICT.
+
+
+## ARCHIVE — [Paired 300-epoch runs](experiments/2026-12-24_paired.md)
 
 26 Dec 2026 13:05 ICT · CLOSED. Both fresh T4 runs from 1127589 verified through epoch 300. Three paired seeds, N5-7 minus BC mean best +0.04 pp, final −0.08 pp, last-ten −0.083 pp. No consistent improvement. No pending jobs.
 
