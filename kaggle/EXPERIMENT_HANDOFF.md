@@ -2,16 +2,18 @@
 
 ## ACTIVE PLAN — [Component-wise KD and expiration](experiments/2026-12-31_routing.md)
 
-P6 remains active. All six renamed private notebooks READY (training code 6d7b16d), none submitted. CPU unit, regression, synthetic epoch smoke checks passed (24 tests). All four P6 v1 sessions still RUNNING at 11:19 ICT. Check live status before launch. [P6 protocol](experiments/2026-12-31_p6_p10.md).
+31 Dec 2026 17:01 ICT. RESERVED KDR-CNN, KDE-EMA, KDR-FC, KDR-SPLIT for this tick only. Source 51a37f28d88759f6db050a447e9fe4c780ed791b. KDR-GLOBAL and KDE-NOW pending. Check next at 22:55 ICT.
 
-31 Dec 2026 10:58 ICT. Kaggle accepted and reported RUNNING for all four private T4 v1 runs from cfd4d5e1050a14491b951a0076c22d87eaf3583e. Fresh 300 epochs. ETA 16:15–16:45 ICT based on prior runs. Next check 16:55 ICT. Collect before assigning free slots to KDR-CNN, KDE-EMA, KDR-FC and KDR-SPLIT. Then KDR-GLOBAL and KDE-NOW. Retry quota waits next tick through Sat 2 Jan 2027 22:55 ICT.
+## [P6 complete and P7 analysis](experiments/2026-12-31_p6_results.md)
+
+All four v1 jobs from cfd4d5e verified 300/300. N-B2 minus N-B1 across three seeds +0.140 pp best, +0.207 final, +0.268 last ten.
 
 | Run | Kaggle | State |
 |---|---|---|
-| N-B1 2023 | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-nb1-full-2023) | RUNNING |
-| N-B1 2024 | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-nb1-full-2024) | RUNNING |
-| N5-5 Identity 2022 | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-n55-full-2022) | RUNNING |
-| N2-2 Permuted 2022 | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-n22-full-2022) | RUNNING |
+| N-B1 2023 | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-nb1-full-2023) | COMPLETE |
+| N-B1 2024 | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-nb1-full-2024) | COMPLETE |
+| N5-5 Identity 2022 | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-n55-full-2022) | COMPLETE |
+| N2-2 Permuted 2022 | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-n22-full-2022) | COMPLETE |
 
 Preflight passed on both accounts for dataset listing. R56 teacher SHA-256 matched 4143895c. CPU checks passed for 12 tests (P0, N2, N5), four notebook compilations and four synthetic R20 optimizer steps.
 
