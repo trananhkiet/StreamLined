@@ -11,7 +11,7 @@
 | KDR-FC | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-kdr-fc-full-2022) | COMPLETE |
 | KDR-SPLIT | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-kdr-split-full-2022) | COMPLETE |
 
-KDR-GLOBAL (trananhkiet) and KDE-NOW (kitit5512trn) WAIT_QUOTA, never submitted. Neither appears in owner listings. Remaining 2.495 and 2.768 GPU h, zero reserved. Both CIFAR100 listings accessible. Rechecked 1 Jan 04:59 ICT. Four prior jobs remain COMPLETE, no new submission. Next check 1 Jan 10:55 ICT. Expected refresh Sat 2 Jan 07:00 ICT. If unchanged, first post-refresh tick 10:55 ICT. Reserve on Git before launching from scratch. Final collection Sat 22:55 ICT.
+KDR-GLOBAL (trananhkiet) and KDE-NOW (kitit5512trn) WAIT_QUOTA, never submitted. Neither appears in owner listings. Remaining 2.495 and 2.768 GPU h, zero reserved. Both CIFAR100 listings accessible. Rechecked 1 Jan 10:52 ICT. Four prior jobs remain COMPLETE, no new submission. Next check 1 Jan 16:55 ICT. Expected refresh Sat 2 Jan 07:00 ICT. If unchanged, first post-refresh tick 10:55 ICT. Reserve on Git before launching from scratch. Final collection Sat 22:55 ICT.
 
 ## [P6 complete and P7 analysis](experiments/2026-12-31_p6_results.md)
 
