@@ -11,7 +11,7 @@
 | KDR-FC | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-kdr-fc-full-2022) | COMPLETE |
 | KDR-SPLIT | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-kdr-split-full-2022) | COMPLETE |
 
-KDR-GLOBAL (trananhkiet) and KDE-NOW (kitit5512trn) WAIT_QUOTA, never submitted. Neither appears in owner listings. Remaining 2.495 and 2.768 GPU h, zero reserved. Both CIFAR100 listings accessible. Rechecked 2 Jan 04:57 ICT. Four prior jobs remain COMPLETE, no new submission. Expected refresh 2 Jan 07:00 ICT. Next check 2 Jan 10:55 ICT. Reserve on Git before launching from scratch. Final collection Sat 22:55 ICT.
+2 Jan 2027 10:59 ICT · BLOCKED_ENV. KDR-GLOBAL (trananhkiet) and KDE-NOW (kitit5512trn) remain pending. No submission or reservation this tick. The executor was unavailable despite the cloud service reporting running. Last live quota and session check was 04:57 ICT before the expected 07:00 refresh. Current Kaggle status and quota unknown. At 16:55 ICT recheck both owner lists, quotas, inputs and any overlapping Git reservation. Launch only if a fresh 300-epoch run still fits before 22:55 ICT including queue time (prior training 5.34–5.59 h). Push reservation first. Final check 22:55 ICT is collection only.
 
 ## [P6 complete and P7 analysis](experiments/2026-12-31_p6_results.md)
 
