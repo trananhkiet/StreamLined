@@ -11,7 +11,7 @@
 | KDR-FC | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-kdr-fc-full-2022) | COMPLETE |
 | KDR-SPLIT | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-kdr-split-full-2022) | COMPLETE |
 
-2 Jan 2027 10:59 ICT · BLOCKED_ENV. KDR-GLOBAL (trananhkiet) and KDE-NOW (kitit5512trn) remain pending. No submission or reservation this tick. The executor was unavailable despite the cloud service reporting running. Last live quota and session check was 04:57 ICT before the expected 07:00 refresh. Current Kaggle status and quota unknown. At 16:55 ICT recheck both owner lists, quotas, inputs and any overlapping Git reservation. Launch only if a fresh 300-epoch run still fits before 22:55 ICT including queue time (prior training 5.34–5.59 h). Push reservation first. Final check 22:55 ICT is collection only.
+2 Jan 2027 17:00 ICT · BLOCKED_ENV. No reservations or submissions at the 10:55 or 16:55 checks for KDR-GLOBAL (trananhkiet) or KDE-NOW (kitit5512trn). Both private T4 metadata files were read from main. The execution environment remained unavailable on retry. Live quota, sessions and inputs could not be verified after the expected reset. Last successful API check 04:57 ICT. Four of six results verified. Comparisons of shared vs separate gating and instantaneous vs historical suppression remain open. Final check 22:55 ICT is collection and reporting only. Do not launch new jobs.
 
 ## [P6 complete and P7 analysis](experiments/2026-12-31_p6_results.md)
 
