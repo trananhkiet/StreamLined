@@ -1,6 +1,6 @@
 # SKD experiment handoff
 
-## ACTIVE PLAN — [Component-wise KD and expiration](experiments/2026-12-31_routing.md)
+## CLOSED · 2 Jan 2027 — [Component-wise KD and expiration](experiments/2026-12-31_routing.md)
 
 31 Dec 2026 22:55 ICT. [Four verified results](experiments/2026-12-31_routing.md) at 300/300, source 51a37f28d88759f6db050a447e9fe4c780ed791b. All below N-B1. Do not resubmit.
 
@@ -11,7 +11,9 @@
 | KDR-FC | [v1](https://www.kaggle.com/code/kitit5512trn/streamlined-kdr-fc-full-2022) | COMPLETE |
 | KDR-SPLIT | [v1](https://www.kaggle.com/code/trananhkiet/streamlined-kdr-split-full-2022) | COMPLETE |
 
-2 Jan 2027 17:00 ICT · BLOCKED_ENV. No reservations or submissions at the 10:55 or 16:55 checks for KDR-GLOBAL (trananhkiet) or KDE-NOW (kitit5512trn). Both private T4 metadata files were read from main. The execution environment remained unavailable on retry. Live quota, sessions and inputs could not be verified after the expected reset. Last successful API check 04:57 ICT. Four of six results verified. Comparisons of shared vs separate gating and instantaneous vs historical suppression remain open. Final check 22:55 ICT is collection and reporting only. Do not launch new jobs.
+Final collection, 2 Jan 2027 22:59 ICT. The schedule has finished. All eight submitted jobs (four P6, four routing) are COMPLETE and verified at 300 epochs. No active runs or new submissions. Both accounts have 30 GPU hours available each.
+
+KDR-GLOBAL and KDE-NOW were never submitted. Quota was insufficient before the refresh and the executor was unavailable at the 10:55 and 16:55 launch checks. The final check was collection only. These two comparisons remain unresolved. No automatic retry is scheduled.
 
 ## [P6 complete and P7 analysis](experiments/2026-12-31_p6_results.md)
 
